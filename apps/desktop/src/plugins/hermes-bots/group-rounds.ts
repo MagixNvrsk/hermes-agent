@@ -818,10 +818,14 @@ async function runAutonomousTeamLoop(
         const recoveredLog = (($groupChats.get()[context.group] || {}).log || []).filter(
           (entry: GroupMessage) => groupThreadOf(entry) === context.thread
         )
-        const recoveredReply = recoveredLog.some(entry =>
-          entry.from.kind === 'member' &&
-          isGroupChatSelf(entry.from, stage.member) &&
-          Number(entry.at || 0) >= Number(priorHandoff.startedAt || 0)
+        const recoveredBoundaryIndex = priorHandoff.startedAfterMessageId
+          ? recoveredLog.findIndex(entry => entry.id === priorHandoff.startedAfterMessageId)
+          : -1
+        const recoveryCandidates = recoveredBoundaryIndex >= 0
+          ? recoveredLog.slice(recoveredBoundaryIndex + 1)
+          : recoveredLog.filter(entry => Number(entry.at || 0) >= Number(priorHandoff.startedAt || 0))
+        const recoveredReply = recoveryCandidates.some(entry =>
+          entry.from.kind === 'member' && isGroupChatSelf(entry.from, stage.member)
         )
         if (recoveredReply) {
           updateGroupChat(context.group, room => {
