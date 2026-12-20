@@ -1,54 +1,115 @@
+import { useEffect, useState } from 'react'
+
 import type { GroupAutonomousTeam } from './types'
 
-interface GroupAutonomousTeamStatusProps {
-  team: GroupAutonomousTeam
-  developer: string
-  tester: string
-  reviewer: string
+export interface AutonomousTeamCandidate {
+  key: string
+  label: string
 }
 
-/** Compact, always-visible progress summary for an enabled autonomous team. */
+interface GroupAutonomousTeamStatusProps {
+  team?: GroupAutonomousTeam | null
+  candidates: AutonomousTeamCandidate[]
+  onConfigure: (developer: string, tester: string, reviewer: string) => void
+  onDisable: () => void
+}
+
+/** Team assignment and live progress controls for a Desktop-owned group room. */
 export function GroupAutonomousTeamStatus({
   team,
-  developer,
-  tester,
-  reviewer
+  candidates,
+  onConfigure,
+  onDisable
 }: GroupAutonomousTeamStatusProps) {
-  if (!team.enabled) {
-    return null
-  }
+  const availableKeys = candidates.map(candidate => candidate.key)
+  const firstThree = availableKeys.slice(0, 3)
+  const [developer, setDeveloper] = useState(team?.developer || firstThree[0] || '')
+  const [tester, setTester] = useState(team?.tester || firstThree[1] || '')
+  const [reviewer, setReviewer] = useState(team?.reviewer || firstThree[2] || '')
 
-  const status = team.status === 'running'
+  const candidateSignature = availableKeys.join('|')
+  useEffect(() => {
+    const fallback = availableKeys
+    setDeveloper(team?.developer && fallback.includes(team.developer) ? team.developer : fallback[0] || '')
+    setTester(team?.tester && fallback.includes(team.tester) ? team.tester : fallback[1] || '')
+    setReviewer(team?.reviewer && fallback.includes(team.reviewer) ? team.reviewer : fallback[2] || '')
+    // Candidate identity changes only when the seated roster changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [candidateSignature, team?.developer, team?.tester, team?.reviewer])
+
+  const distinct = Boolean(developer && tester && reviewer) &&
+    new Set([developer, tester, reviewer]).size === 3 &&
+    [developer, tester, reviewer].every(key => availableKeys.includes(key))
+  const status = team?.status === 'running'
     ? { label: 'Running', tone: 'text-(--ui-accent)' }
-    : team.status === 'completed'
+    : team?.status === 'completed'
       ? { label: 'Completed', tone: 'text-green-600' }
-      : team.status === 'failed'
-        ? { label: 'Failed', tone: 'text-destructive' }
-        : { label: 'Ready', tone: 'text-(--ui-text-tertiary)' }
+      : team?.status === 'failed'
+        ? { label: 'Needs attention', tone: 'text-destructive' }
+        : { label: 'Not running', tone: 'text-(--ui-text-tertiary)' }
 
-  const roles = [
-    { label: 'Developer', name: developer },
-    { label: 'Tester', name: tester },
-    { label: 'Reviewer', name: reviewer }
-  ]
+  const roleSelect = (label: string, value: string, update: (next: string) => void) => (
+    <label className="grid min-w-0 flex-1 gap-1 text-[0.7rem] text-(--ui-text-tertiary)">
+      <span>{label}</span>
+      <select
+        aria-label={label}
+        className="h-8 min-w-0 rounded-md border border-(--ui-stroke-secondary) bg-(--ui-bg-secondary) px-2 text-xs text-foreground"
+        onChange={event => update(event.target.value)}
+        value={value}
+      >
+        <option value="">Select agent</option>
+        {candidates.map(candidate => (
+          <option key={candidate.key} value={candidate.key}>{candidate.label}</option>
+        ))}
+      </select>
+    </label>
+  )
 
   return (
     <section
       aria-label="Autonomous Team Mode"
-      className="mx-auto grid w-full max-w-[var(--portal-conversation-column,48rem)] gap-1.5 border-b border-(--ui-stroke-tertiary) px-4 py-2"
+      className="mx-auto grid w-full max-w-[var(--portal-conversation-column,48rem)] gap-2 border-b border-(--ui-stroke-tertiary) px-4 py-2.5"
       data-testid="autonomous-team-status"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-foreground">Autonomous Team</span>
-        <span className={`font-medium ${status.tone}`}>{status.label}</span>
-        <span className="text-(--ui-text-tertiary)">Iteration {team.iteration}</span>
+        {team?.enabled ? (
+          <>
+            <span className={`font-medium ${status.tone}`}>{status.label}</span>
+            <span className="text-(--ui-text-tertiary)">Iteration {team.iteration}</span>
+          </>
+        ) : (
+          <span className="text-(--ui-text-tertiary)">Assign three agents to enable</span>
+        )}
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[0.7rem] text-(--ui-text-tertiary)">
-        {roles.map(role => (
-          <span key={role.label}>
-            <span className="font-medium text-foreground">{role.label}:</span> {role.name}
-          </span>
-        ))}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {roleSelect('Developer', developer, setDeveloper)}
+        {roleSelect('Tester', tester, setTester)}
+        {roleSelect('Reviewer', reviewer, setReviewer)}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[0.7rem] text-(--ui-text-tertiary)">
+          {candidates.length < 3 ? 'Add at least three agents to this room.' : 'Roles must be assigned to three different agents.'}
+        </span>
+        <div className="flex items-center gap-1.5">
+          {team?.enabled ? (
+            <button
+              className="rounded-md px-2.5 py-1.5 text-xs text-(--ui-text-secondary) hover:bg-(--ui-bg-hover)"
+              onClick={onDisable}
+              type="button"
+            >
+              Disable
+            </button>
+          ) : null}
+          <button
+            className="rounded-md bg-(--ui-accent) px-3 py-1.5 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!distinct}
+            onClick={() => onConfigure(developer, tester, reviewer)}
+            type="button"
+          >
+            {team?.enabled ? 'Update team' : 'Enable team'}
+          </button>
+        </div>
       </div>
     </section>
   )
