@@ -216,6 +216,15 @@ export interface GroupHold {
   noted?: boolean
 }
 
+export interface GroupAutonomousTeamHandoff {
+  role: 'developer' | 'tester' | 'reviewer'
+  member: string
+  iteration: number
+  startedAt: number
+  finishedAt?: number
+  status: 'working' | 'completed' | 'failed' | 'cancelled'
+}
+
 export interface GroupAutonomousTeam {
   /** Durable role assignments use groupMemberKey(), not display names. */
   developer: string
@@ -227,6 +236,8 @@ export interface GroupAutonomousTeam {
   status: 'idle' | 'running' | 'completed' | 'failed'
   /** Role currently receiving the team's turn; cleared at terminal states. */
   activeRole?: 'developer' | 'tester' | 'reviewer'
+  /** Bounded durable handoff history, newest entries appended last. */
+  handoffs?: GroupAutonomousTeamHandoff[]
   lastThread?: string
 }
 
