@@ -562,6 +562,9 @@ export async function stopGroupThread(group: string, thread: null | string, memb
     r.stoppedEpoch = r.epoch
     r.running = false
     r.turn = null
+    if (r.autonomousTeam?.enabled) {
+      r.autonomousTeam = { ...r.autonomousTeam, enabled: false, status: 'idle' }
+    }
 
     // Same hold shape applyGroupHoldDirective mints for "@all stop" — unless
     // this room disabled hold detection. An existing hold keeps its stamp.
