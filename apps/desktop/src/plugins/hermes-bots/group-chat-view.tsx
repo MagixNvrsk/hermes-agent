@@ -121,7 +121,7 @@ import {
 } from './group-panes'
 import type { GroupComposerDraft, GroupDraftSetter } from './group-panes'
 import { ROOM_AVATAR_SIZE, ROOM_COMPOSER_AREAS, ROOM_COMPOSER_INPUT_CLASS, RoomComposer, RoomHeader, RoomMessage } from './group-room-ui'
-import { groupReplyMentionTag, sendToGroupChat, stopGroupThread } from './group-rounds'
+import { groupReplyMentionTag, resumeAutonomousTeam, sendToGroupChat, stopGroupThread } from './group-rounds'
 import { clearGroupClarify, renameGroupClarify } from './group-turns'
 import { botsText, useBots } from './i18n'
 import { displayName, slugifyProfileName } from './labels'
@@ -823,6 +823,10 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
   const liveRoster: RosterRow[] = useValue($lastRoster)
 
   const room: GroupChatRoom = useValue($groupChats)[group] || { log: [], running: false }
+
+  useEffect(() => {
+    if (visible) resumeAutonomousTeam(group, members)
+  }, [group, members, room.autonomousTeam?.status, room.running, visible])
 
   const composerKey = groupComposerDraftKey(group, room)
   const composerKeyRef = useRef(composerKey)
