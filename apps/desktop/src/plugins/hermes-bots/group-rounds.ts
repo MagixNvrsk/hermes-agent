@@ -766,19 +766,57 @@ async function runAutonomousTeamLoop(
         )
       }
 
+      const handoffStartedAt = Date.now()
+      updateGroupChat(context.group, room => {
+        if (room.autonomousTeam) {
+          const handoffs = [...(room.autonomousTeam.handoffs || []), {
+            role: stage.activeRole,
+            member: groupMemberKey(stage.member),
+            iteration,
+            startedAt: handoffStartedAt,
+            status: 'working' as const
+          }].slice(-30)
+          room.autonomousTeam = { ...room.autonomousTeam, handoffs }
+        }
+        return room
+      })
+
+      const finishHandoff = (status: 'completed' | 'failed' | 'cancelled') => {
+        updateGroupChat(context.group, room => {
+          if (room.autonomousTeam) {
+            const handoffs = [...(room.autonomousTeam.handoffs || [])]
+            const index = handoffs.findIndex(entry =>
+              entry.startedAt === handoffStartedAt &&
+              entry.role === stage.activeRole &&
+              entry.iteration === iteration
+            )
+            if (index >= 0) {
+              handoffs[index] = { ...handoffs[index], status, finishedAt: Date.now() }
+            }
+            room.autonomousTeam = { ...room.autonomousTeam, handoffs }
+          }
+          return room
+        })
+      }
+
       const result = await runGroupRoundMember({
         ...context,
         teamInstruction: `ROLE: ${stage.role}\n${stage.instruction}\n\nWork autonomously. Do not ask the user to continue; hand off to the next role in this pipeline.`
       }, stage.member)
 
       if (!context.binding.isLive() || !context.isCurrent()) {
+        finishHandoff('cancelled')
         updateGroupChat(context.group, room => {
           if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
           return room
         })
         return 'cancelled'
       }
-      if (!result) return fail(`${stage.role} did not produce a usable handoff. The autonomous run was paused for attention.`)
+      if (!result) {
+        finishHandoff('failed')
+        return fail(`${stage.role} did not produce a usable handoff. The autonomous run was paused for attention.`)
+      }
+      finishHandoff('completed')
     }
 
     const testerReport = lastMemberReply(tester)
