@@ -642,6 +642,17 @@ async function harvestGroupRoundMembers(context: GroupRoundMemberContext): Promi
   return true
 }
 
+/** Team roles whose previous turn is still marked as stranded/in-flight. */
+export function autonomousTeamStrandedMembers(
+  team: GroupAutonomousTeam,
+  stranded: Record<string, unknown> | null | undefined
+): string[] {
+  const pending = stranded || {}
+  return [team.developer, team.tester, team.reviewer].filter(key =>
+    Object.prototype.hasOwnProperty.call(pending, key)
+  )
+}
+
 /** Autonomous Developer → Tester → Reviewer loop. Unlike collaborative room
  * rounds, this pipeline is intentionally unbounded: it ends only when the
  * reviewer explicitly approves, a stage fails, or the user stops the room.
@@ -720,6 +731,19 @@ async function runAutonomousTeamLoop(
 
     for (const stage of stages) {
       if (!context.binding.isLive() || !context.isCurrent()) return 'cancelled'
+
+      // A Desktop restart can leave the last member turn marked stranded.
+      // Harvest completed replies before the next handoff, but never submit
+      // into a session that the gateway still reports as in-flight.
+      if (!(await harvestGroupRoundMembers(context))) return 'cancelled'
+      const stranded = ($groupChats.get()[context.group] || {}).stranded || {}
+      const pendingRoles = autonomousTeamStrandedMembers(team, stranded)
+      if (pendingRoles.length) {
+        return fail(
+          `Cannot safely continue: an unfinished team turn is still running for ${pendingRoles.join(', ')}. Reopen the room after that turn finishes.`
+        )
+      }
+
       const result = await runGroupRoundMember({
         ...context,
         teamInstruction: `ROLE: ${stage.role}\n${stage.instruction}\n\nWork autonomously. Do not ask the user to continue; hand off to the next role in this pipeline.`
