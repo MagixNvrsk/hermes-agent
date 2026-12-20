@@ -49,6 +49,34 @@ describe('Autonomous Team assignment panel', () => {
     expect(onConfigure).not.toHaveBeenCalled()
   })
 
+  it('locks role assignment while the autonomous run is active but still allows disabling', () => {
+    const onConfigure = vi.fn()
+    const onDisable = vi.fn()
+    render(
+      <GroupAutonomousTeamStatus
+        candidates={candidates}
+        onConfigure={onConfigure}
+        onDisable={onDisable}
+        locked
+        team={{
+          developer: 'builder',
+          tester: 'ops',
+          reviewer: 'reviewer',
+          enabled: true,
+          iteration: 1,
+          status: 'running',
+          activeRole: 'developer'
+        }}
+      />
+    )
+
+    expect(screen.getByRole('combobox', { name: 'Developer' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Update team' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
+    expect(onDisable).toHaveBeenCalledOnce()
+    expect(onConfigure).not.toHaveBeenCalled()
+  })
+
   it('shows the active team state and allows disabling it', () => {
     const onDisable = vi.fn()
     render(
