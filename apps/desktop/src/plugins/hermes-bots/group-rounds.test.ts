@@ -1748,6 +1748,48 @@ describe('Autonomous Team Mode', () => {
     })
   })
 
+  it('does not reuse a previous iteration Tester PASS marker', async () => {
+    let testerRuns = 0
+    let reviewerRuns = 0
+    const room = await loadRoom({
+      turn: ({ profile }) => {
+        if (profile === 'builder') return 'Implementation update.'
+        if (profile === 'ops') {
+          testerRuns += 1
+          return testerRuns === 2
+            ? 'The test environment was unavailable; no passing result.'
+            : '[TEAM: TESTS_PASS] Tests passed.'
+        }
+        if (profile === 'research') {
+          reviewerRuns += 1
+          return reviewerRuns === 1
+            ? '[TEAM: CHANGES_REQUESTED] Please verify the regression case.'
+            : '[TEAM: APPROVED] Review complete.'
+        }
+        return '(pass)'
+      }
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Fresh markers', members, '!team @builder @ops @research')
+    room.rounds.sendToGroupChat('Fresh markers', members, 'Implement and verify this change.')
+    await settle(room, 'Fresh markers')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual([
+      'builder', 'ops', 'research',
+      'builder', 'ops', 'research',
+      'builder', 'ops', 'research'
+    ])
+    expect(room.chat.$groupChats.get()['Fresh markers'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 3
+    })
+  })
+
   it('restarts a persisted running team when the room is reopened', async () => {
     const room = await loadRoom({
       turn: ({ profile }) => {
