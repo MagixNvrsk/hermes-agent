@@ -706,6 +706,8 @@ async function runAutonomousTeamLoop(
     return 'failed'
   }
 
+  let resumeStagePending = resumingActiveIteration
+
   while (context.binding.isLive() && context.isCurrent()) {
     updateGroupChat(context.group, room => {
       if (room.autonomousTeam) {
@@ -737,7 +739,7 @@ async function runAutonomousTeamLoop(
 
     const roleOrder = ['developer', 'tester', 'reviewer'] as const
     let firstStageIndex = 0
-    if (resumingActiveIteration && team.activeRole) {
+    if (resumeStagePending && team.activeRole) {
       const activeIndex = roleOrder.indexOf(team.activeRole)
       if (activeIndex >= 0) {
         firstStageIndex = activeIndex
@@ -749,6 +751,8 @@ async function runAutonomousTeamLoop(
         if (lastHandoff?.status === 'completed') firstStageIndex = Math.min(activeIndex + 1, stages.length)
       }
     }
+
+    resumeStagePending = false
 
     for (let stageIndex = firstStageIndex; stageIndex < stages.length; stageIndex++) {
       const stage = stages[stageIndex];
@@ -791,7 +795,7 @@ async function runAutonomousTeamLoop(
       const priorHandoff = [...(team.handoffs || [])].reverse().find(entry =>
         entry.role === stage.activeRole && entry.iteration === iteration && entry.status === 'working'
       )
-      if (resumingActiveIteration && stageIndex === firstStageIndex && priorHandoff) {
+      if (resumingActiveIteration && !resumeStagePending && stageIndex === firstStageIndex && priorHandoff) {
         const recoveredLog = (($groupChats.get()[context.group] || {}).log || []).filter(
           (entry: GroupMessage) => groupThreadOf(entry) === context.thread
         )
