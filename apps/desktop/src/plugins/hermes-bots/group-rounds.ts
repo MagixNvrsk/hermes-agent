@@ -675,6 +675,7 @@ async function runAutonomousTeamLoop(
     })
     recordGroupActivity(context.group, { kind: 'failed', member: null, thread: context.thread, reason })
     $groupNeedsYou.set({ ...$groupNeedsYou.get(), [context.group]: true })
+    host.notify({ kind: 'error', message: `Autonomous team paused: ${reason}` })
     return 'failed'
   }
 
@@ -725,6 +726,7 @@ async function runAutonomousTeamLoop(
       })
       recordGroupActivity(context.group, { kind: 'settled', member: null, thread: context.thread, preview: `Autonomous team approved after ${iteration} iteration(s).` })
       $groupNeedsYou.set({ ...$groupNeedsYou.get(), [context.group]: true })
+      host.notify({ kind: 'success', message: `Autonomous team completed and Reviewer approved after ${iteration} iteration(s).` })
       return 'completed'
     }
 
@@ -969,6 +971,25 @@ async function harvestStrandedUntilSettled(group: string, members: GroupMember[]
   } finally {
     binding.dispose()
   }
+}
+
+/** Re-queue a persisted autonomous run when its room is reopened after a
+ * Desktop restart. A controller entry gives the first stage fresh input while
+ * preserving the preceding transcript and per-member watermarks. */
+export function resumeAutonomousTeam(group: string, members: GroupMember[]): boolean {
+  const room = $groupChats.get()[group]
+  const team = room?.autonomousTeam
+  const thread = team?.lastThread
+  if (!team?.enabled || team.status !== 'running' || room?.running || !thread || !members.length) return false
+
+  appendGroupChatEntry(
+    group,
+    { kind: 'user', name: 'Autonomous Team Controller' },
+    'Resume the autonomous development pipeline from the current shared transcript. Continue the Developer → Tester → Reviewer workflow; do not restart the task or ask the user for input.',
+    thread
+  )
+  queueGroupChatDrive(group, members, thread)
+  return true
 }
 
 /** Configure the local Desktop autonomous pipeline from a room message.
