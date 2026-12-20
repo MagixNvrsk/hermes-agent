@@ -4,6 +4,7 @@ import type { DurableGroupChat, GroupChat } from './types'
 export function durableGroupChatRoom(room: GroupChat): DurableGroupChat {
   return {
     log: room.log,
+    autonomousTeam: room.autonomousTeam,
     holdDetection: room.holdDetection !== false,
     heldMessages: room.heldMessages || {},
     watermarks: room.watermarks || {},
@@ -28,6 +29,7 @@ const objectOrEmpty = <T>(value: T) => (value && typeof value === 'object' ? val
 export function hydrateDurableGroupChatRoom(room: DurableGroupChat): DurableGroupChat {
   return {
     log: room.log,
+    autonomousTeam: room.autonomousTeam,
     holdDetection: room.holdDetection !== false,
     heldMessages: objectOrEmpty(room.heldMessages),
     watermarks: objectOrEmpty(room.watermarks),
