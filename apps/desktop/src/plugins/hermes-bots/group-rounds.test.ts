@@ -1726,6 +1726,46 @@ describe('Autonomous Team Mode', () => {
     })
   })
 
+  it('restarts a persisted running team when the room is reopened', async () => {
+    const room = await loadRoom({
+      turn: ({ profile }) => {
+        if (profile === 'builder') return 'Resumed implementation.'
+        if (profile === 'ops') return '[TEAM: TESTS_PASS] Tests passed.'
+        if (profile === 'research') return '[TEAM: APPROVED] Approved.'
+        return '(pass)'
+      }
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+    const thread = 'persisted-team-thread'
+    room.chat.appendGroupChatEntry('Resume team', { kind: 'user', name: 'You' }, 'Continue the existing task.', thread)
+    room.chat.updateGroupChat('Resume team', state => ({
+      ...state,
+      members,
+      autonomousTeam: {
+        enabled: true,
+        developer: 'builder',
+        tester: 'ops',
+        reviewer: 'research',
+        iteration: 2,
+        status: 'running',
+        lastThread: thread
+      }
+    }), { sync: false })
+
+    expect(room.rounds.resumeAutonomousTeam('Resume team', members)).toBe(true)
+    await settle(room, 'Resume team')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(['builder', 'ops', 'research'])
+    expect(room.chat.$groupChats.get()['Resume team'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 3
+    })
+  })
+
   it('disables the autonomous pipeline with !team off', async () => {
     const room = await loadRoom({ turn: () => 'ok' })
     const members: GroupMember[] = [
