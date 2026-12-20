@@ -1876,6 +1876,55 @@ describe('Autonomous Team Mode', () => {
     })
   })
 
+  it('recovers a harvested Reviewer reply without submitting the review twice', async () => {
+    const room = await loadRoom({
+      turn: () => 'Unexpected duplicate stage.'
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+    const thread = 'resume-after-reviewer'
+    room.chat.appendGroupChatEntry('Resume reviewer', { kind: 'user', name: 'You' }, 'Implement and verify.', thread)
+    room.chat.appendGroupChatEntry('Resume reviewer', { kind: 'member', name: 'builder' }, 'Implementation complete.', thread)
+    room.chat.appendGroupChatEntry('Resume reviewer', { kind: 'member', name: 'ops' }, '[TEAM: TESTS_PASS] Tests passed.', thread)
+    room.chat.appendGroupChatEntry('Resume reviewer', { kind: 'member', name: 'research' }, '[TEAM: APPROVED] Reviewed and approved.', thread)
+    const startedAt = Date.now() - 1000
+    room.chat.updateGroupChat('Resume reviewer', state => ({
+      ...state,
+      members,
+      autonomousTeam: {
+        enabled: true,
+        developer: 'builder',
+        tester: 'ops',
+        reviewer: 'research',
+        iteration: 3,
+        status: 'running',
+        activeRole: 'reviewer',
+        lastThread: thread,
+        handoffs: [
+          { role: 'developer', member: 'builder', iteration: 3, startedAt: startedAt - 300, finishedAt: startedAt - 250, status: 'completed' },
+          { role: 'tester', member: 'ops', iteration: 3, startedAt: startedAt - 200, finishedAt: startedAt - 150, status: 'completed' },
+          { role: 'reviewer', member: 'research', iteration: 3, startedAt, status: 'working' }
+        ]
+      }
+    }), { sync: false })
+
+    expect(room.rounds.resumeAutonomousTeam('Resume reviewer', members)).toBe(true)
+    await settle(room, 'Resume reviewer')
+
+    expect(room.gateway.calls).toHaveLength(0)
+    expect(room.chat.$groupChats.get()['Resume reviewer'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 3,
+      activeRole: undefined,
+      handoffs: [
+        { role: 'reviewer', iteration: 3, status: 'completed' }
+      ]
+    })
+  })
+
   it('does not complete when Tester fails even if Reviewer incorrectly approves', async () => {
     let developerRuns = 0
     let reviewerRuns = 0
