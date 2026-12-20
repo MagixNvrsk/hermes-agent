@@ -1788,6 +1788,51 @@ describe('Autonomous Team Mode', () => {
     })
   })
 
+  it('resumes after the last completed handoff instead of restarting at Developer', async () => {
+    const room = await loadRoom({
+      turn: ({ profile }) => profile === 'research'
+        ? '[TEAM: APPROVED] Approved.'
+        : 'Unexpected duplicate stage.'
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+    const thread = 'resume-after-tester'
+    room.chat.appendGroupChatEntry('Resume stage', { kind: 'user', name: 'You' }, 'Implement and verify.', thread)
+    room.chat.appendGroupChatEntry('Resume stage', { kind: 'member', name: 'builder' }, 'Implementation complete.', thread)
+    room.chat.appendGroupChatEntry('Resume stage', { kind: 'member', name: 'ops' }, '[TEAM: TESTS_PASS] Tests passed.', thread)
+    const startedAt = Date.now() - 1000
+    room.chat.updateGroupChat('Resume stage', state => ({
+      ...state,
+      members,
+      autonomousTeam: {
+        enabled: true,
+        developer: 'builder',
+        tester: 'ops',
+        reviewer: 'research',
+        iteration: 2,
+        status: 'running',
+        activeRole: 'tester',
+        lastThread: thread,
+        handoffs: [
+          { role: 'developer', member: 'builder', iteration: 2, startedAt: startedAt - 100, finishedAt: startedAt - 50, status: 'completed' },
+          { role: 'tester', member: 'ops', iteration: 2, startedAt, finishedAt: startedAt + 10, status: 'completed' }
+        ]
+      }
+    }), { sync: false })
+
+    expect(room.rounds.resumeAutonomousTeam('Resume stage', members)).toBe(true)
+    await settle(room, 'Resume stage')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(['research'])
+    expect(room.chat.$groupChats.get()['Resume stage'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 2
+    })
+  })
+
   it('manual Stop disables an active autonomous configuration', async () => {
     const room = await loadRoom()
     const members: GroupMember[] = [
