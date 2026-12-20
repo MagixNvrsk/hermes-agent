@@ -62,13 +62,15 @@ describe('Autonomous Team assignment panel', () => {
           reviewer: 'reviewer',
           enabled: true,
           iteration: 4,
-          status: 'running'
+          status: 'running',
+          activeRole: 'tester'
         }}
       />
     )
 
     expect(screen.getByText('Running')).toBeTruthy()
     expect(screen.getByText('Iteration 4')).toBeTruthy()
+    expect(screen.getByText('Current: Tester')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
     expect(onDisable).toHaveBeenCalledOnce()
   })
