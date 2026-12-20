@@ -1001,14 +1001,13 @@ function handleAutonomousTeamCommand(group: string, members: GroupMember[], text
 
   const action = command.slice('!team'.length).trim()
   if (/^(off|stop)$/i.test(action)) {
+    // Reuse the normal stop path so the in-flight model request is interrupted,
+    // not merely abandoned at the next member boundary.
+    void stopGroupThread(group, null, members)
     updateGroupChat(group, room => {
       room.autonomousTeam = room.autonomousTeam
         ? { ...room.autonomousTeam, enabled: false, status: 'idle' }
         : undefined
-      room.epoch = (room.epoch || 0) + 1
-      room.stoppedEpoch = room.epoch
-      room.running = false
-      room.turn = null
       return room
     })
     recordGroupActivity(group, { kind: 'stopped', member: 'You', thread: null, preview: 'Autonomous Team Mode disabled.' })
