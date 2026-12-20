@@ -1126,7 +1126,17 @@ function handleAutonomousTeamCommand(group: string, members: GroupMember[], text
         : undefined
       return room
     })
-    recordGroupActivity(group, { kind: 'stopped', member: 'You', thread: null, preview: 'Autonomous Team Mode disabled.' })
+    return true
+  }
+
+  // The driver captures its role assignments when it starts. Replacing them
+  // mid-run would make the UI advertise a different team than the one doing
+  // the work, so require an explicit stop before reconfiguration.
+  if (($groupChats.get()[group] || {}).running) {
+    host.notify({
+      kind: 'error',
+      message: 'Stop the current room run before changing Autonomous Team roles.'
+    })
     return true
   }
 
