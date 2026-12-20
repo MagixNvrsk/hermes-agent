@@ -1810,6 +1810,29 @@ describe('Autonomous Team Mode', () => {
     })
   })
 
+  it('does not replace team assignments while a room run is active', async () => {
+    const room = await loadRoom()
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' },
+      { name: 'alternate', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Busy team', members, '!team @builder @ops @research')
+    room.chat.updateGroupChat('Busy team', state => ({ ...state, running: true }), { sync: false })
+
+    room.rounds.sendToGroupChat('Busy team', members, '!team @alternate @ops @research')
+
+    expect(room.chat.$groupChats.get()['Busy team'].autonomousTeam).toMatchObject({
+      developer: 'builder',
+      tester: 'ops',
+      reviewer: 'research',
+      status: 'idle'
+    })
+    expect(room.gateway.calls).toHaveLength(0)
+  })
+
   it('disables the autonomous pipeline with !team off', async () => {
     const room = await loadRoom({ turn: () => 'ok' })
     const members: GroupMember[] = [
