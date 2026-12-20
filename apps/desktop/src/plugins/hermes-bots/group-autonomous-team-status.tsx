@@ -12,6 +12,7 @@ interface GroupAutonomousTeamStatusProps {
   candidates: AutonomousTeamCandidate[]
   onConfigure: (developer: string, tester: string, reviewer: string) => void
   onDisable: () => void
+  locked?: boolean
 }
 
 /** Team assignment and live progress controls for a Desktop-owned group room. */
@@ -19,7 +20,8 @@ export function GroupAutonomousTeamStatus({
   team,
   candidates,
   onConfigure,
-  onDisable
+  onDisable,
+  locked = false
 }: GroupAutonomousTeamStatusProps) {
   const availableKeys = candidates.map(candidate => candidate.key)
   const firstThree = availableKeys.slice(0, 3)
@@ -55,6 +57,7 @@ export function GroupAutonomousTeamStatus({
       <span>{label}</span>
       <select
         aria-label={label}
+        disabled={locked}
         className="h-8 min-w-0 rounded-md border border-(--ui-stroke-secondary) bg-(--ui-bg-secondary) px-2 text-xs text-foreground"
         onChange={event => update(event.target.value)}
         value={value}
@@ -112,7 +115,7 @@ export function GroupAutonomousTeamStatus({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[0.7rem] text-(--ui-text-tertiary)">
-          {candidates.length < 3 ? 'Add at least three agents to this room.' : 'Roles must be assigned to three different agents.'}
+          {locked ? 'Stop the current run before changing team roles.' : candidates.length < 3 ? 'Add at least three agents to this room.' : 'Roles must be assigned to three different agents.'}
         </span>
         <div className="flex items-center gap-1.5">
           {team?.enabled ? (
@@ -126,7 +129,7 @@ export function GroupAutonomousTeamStatus({
           ) : null}
           <button
             className="rounded-md bg-(--ui-accent) px-3 py-1.5 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
-            disabled={!distinct}
+            disabled={!distinct || locked}
             onClick={() => onConfigure(developer, tester, reviewer)}
             type="button"
           >
