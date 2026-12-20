@@ -1901,7 +1901,12 @@ describe('Autonomous Team Mode', () => {
     ]
     const thread = 'resume-after-tester'
     room.chat.appendGroupChatEntry('Resume stage', { kind: 'user', name: 'You' }, 'Implement and verify.', thread)
-    room.chat.appendGroupChatEntry('Resume stage', { kind: 'member', name: 'builder' }, 'Implementation complete.', thread)
+    const developerReply = room.chat.appendGroupChatEntry(
+      'Resume stage',
+      { kind: 'member', name: 'builder' },
+      'Implementation complete.',
+      thread
+    )
     room.chat.appendGroupChatEntry('Resume stage', { kind: 'member', name: 'ops' }, '[TEAM: TESTS_PASS] Tests passed.', thread)
     const startedAt = Date.now() - 1000
     room.chat.updateGroupChat('Resume stage', state => ({
@@ -1918,7 +1923,14 @@ describe('Autonomous Team Mode', () => {
         lastThread: thread,
         handoffs: [
           { role: 'developer', member: 'builder', iteration: 2, startedAt: startedAt - 100, finishedAt: startedAt - 50, status: 'completed' },
-          { role: 'tester', member: 'ops', iteration: 2, startedAt, status: 'working' }
+          {
+            role: 'tester',
+            member: 'ops',
+            iteration: 2,
+            startedAt,
+            startedAfterMessageId: developerReply.id,
+            status: 'working'
+          }
         ]
       }
     }), { sync: false })
