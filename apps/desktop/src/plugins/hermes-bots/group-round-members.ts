@@ -35,6 +35,8 @@ export interface GroupRoundMemberContext {
    *  ordinary silence. Absent/empty = collaborative turn, where a plain
    *  "(pass)" stays legitimate. */
   addressedKeys?: null | Set<string>
+  /** Additional stage-specific instructions for Autonomous Team Mode. */
+  teamInstruction?: string
 }
 
 /** #93129: a held member's skip must consume its delta exactly once —
@@ -130,12 +132,15 @@ function prepareGroupRoundMember(context: GroupRoundMemberContext, member: Group
     ...delta.filter((entry: GroupMessage) => !entry.id || !deliveredIds.has(entry.id))
   ].sort((left, right) => Number(left.at || 0) - Number(right.at || 0))
 
-  const prompt = buildGroupChatTurnPrompt({
+  const basePrompt = buildGroupChatTurnPrompt({
     groupName: context.group,
     members,
     viewer: member,
     deltaLines: formatGroupDeltaLines(visibleDelta, member, context.group)
   })
+  const prompt = context.teamInstruction
+    ? `${basePrompt}\n\nAUTONOMOUS TEAM STAGE\n${context.teamInstruction}\n\nFollow this assigned stage exactly. Do not ask the user for permission or wait for another user message. Communicate your result in the shared group thread.`
+    : basePrompt
 
   // Images riding this delta (user attachments — member entries don't
   // carry images today, but flatMap keeps this future-proof) get staged
