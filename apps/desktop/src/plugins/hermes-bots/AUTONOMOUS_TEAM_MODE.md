@@ -4,6 +4,8 @@ Autonomous Team Mode is an opt-in workflow for Desktop-owned group rooms. It reu
 
 ## Configure a team
 
+The Desktop room panel also exposes three role selectors. Choose one distinct agent for each role and press **Enable team**; use **Update team** to change assignments or **Disable** to turn the workflow off. The command form below remains available as a text fallback.
+
 In the group room, send one command with exactly three agent mentions, in role order:
 
 ```text
