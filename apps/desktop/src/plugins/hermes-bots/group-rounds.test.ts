@@ -1748,17 +1748,22 @@ describe('Autonomous Team Mode', () => {
     })
   })
 
-  it('does not reuse a previous iteration Tester PASS marker', async () => {
+  it('does not reuse a previous iteration Tester PASS marker, even across timestamp collisions', async () => {
     let testerRuns = 0
     let reviewerRuns = 0
+    let bumpPriorTesterTimestamp: (() => void) | undefined
     const room = await loadRoom({
       turn: ({ profile }) => {
         if (profile === 'builder') return 'Implementation update.'
         if (profile === 'ops') {
           testerRuns += 1
-          return testerRuns === 2
-            ? 'The test environment was unavailable; no passing result.'
-            : '[TEAM: TESTS_PASS] Tests passed.'
+          if (testerRuns === 2) {
+            // Simulate a previous transcript row whose clock value is ahead
+            // of Date.now(); timestamp-only boundaries would reuse its PASS.
+            bumpPriorTesterTimestamp?.()
+            return 'The test environment was unavailable; no passing result.'
+          }
+          return '[TEAM: TESTS_PASS] Tests passed.'
         }
         if (profile === 'research') {
           reviewerRuns += 1
@@ -1769,6 +1774,16 @@ describe('Autonomous Team Mode', () => {
         return '(pass)'
       }
     })
+    bumpPriorTesterTimestamp = () => {
+      room.chat.updateGroupChat('Fresh markers', state => ({
+        ...state,
+        log: state.log.map(entry =>
+          entry.from.kind === 'member' && entry.from.name === 'ops' && entry.text.includes('[TEAM: TESTS_PASS]')
+            ? { ...entry, at: Number.MAX_SAFE_INTEGER }
+            : entry
+        )
+      }), { sync: false })
+    }
     const members: GroupMember[] = [
       { name: 'research', title: '' },
       { name: 'builder', title: '' },
