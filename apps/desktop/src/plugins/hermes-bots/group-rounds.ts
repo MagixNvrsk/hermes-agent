@@ -731,8 +731,8 @@ async function runAutonomousTeamLoop(
 
     const testerReport = lastMemberReply(tester)
     const reviewerReport = lastMemberReply(reviewer)
-    const testsPassed = /\[TEAM:\s*TESTS_PASS\]/i.test(testerReport)
-    const approved = /\[TEAM:\s*APPROVED\]/i.test(reviewerReport)
+    const testsPassed = /\[TEAM:\s*TESTS_PASS\]\s*$/i.test(testerReport.trim())
+    const approved = /\[TEAM:\s*APPROVED\]\s*$/i.test(reviewerReport.trim())
 
     if (testsPassed && approved) {
       updateGroupChat(context.group, room => {
