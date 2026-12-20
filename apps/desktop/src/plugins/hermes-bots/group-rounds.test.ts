@@ -1788,7 +1788,7 @@ describe('Autonomous Team Mode', () => {
     })
   })
 
-  it('resumes after the last completed handoff instead of restarting at Developer', async () => {
+  it('recovers a harvested reply from a persisted working handoff', async () => {
     const room = await loadRoom({
       turn: ({ profile }) => profile === 'research'
         ? '[TEAM: APPROVED] Approved.'
@@ -1818,7 +1818,7 @@ describe('Autonomous Team Mode', () => {
         lastThread: thread,
         handoffs: [
           { role: 'developer', member: 'builder', iteration: 2, startedAt: startedAt - 100, finishedAt: startedAt - 50, status: 'completed' },
-          { role: 'tester', member: 'ops', iteration: 2, startedAt, finishedAt: startedAt + 10, status: 'completed' }
+          { role: 'tester', member: 'ops', iteration: 2, startedAt, status: 'working' }
         ]
       }
     }), { sync: false })
