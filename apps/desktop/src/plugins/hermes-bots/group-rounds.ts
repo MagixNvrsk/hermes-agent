@@ -27,6 +27,7 @@ import {
   groupSessionKey,
   hasThreadScopedGroupSession
 } from './group-membership'
+import { isGroupChatSelf } from './group-round-prompt'
 import { type GroupRoundMemberContext, runGroupContinuationMembers, runGroupRoundMember } from './group-round-members'
 import { rejectGroupSlashCommand } from './group-slash'
 import { GROUP_TURN_HARD_CAP_MS, harvestStrandedGroupReply } from './group-turns'
@@ -668,7 +669,7 @@ async function runAutonomousTeamLoop(
     const log = (($groupChats.get()[context.group] || {}).log || []).filter(
       (entry: GroupMessage) => groupThreadOf(entry) === context.thread
     )
-    return [...log].reverse().find(entry => entry.from.kind === 'member' && entry.from.name === member.name)?.text || ''
+    return [...log].reverse().find(entry => entry.from.kind === 'member' && isGroupChatSelf(entry.from, member))?.text || ''
   }
   const fail = (reason: string): 'failed' => {
     updateGroupChat(context.group, room => {
