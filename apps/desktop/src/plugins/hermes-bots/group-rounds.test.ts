@@ -1701,7 +1701,7 @@ describe('Autonomous Team Mode', () => {
         if (profile === 'ops') return '[TEAM: TESTS_PASS] Tests passed.'
         if (profile === 'research') {
           reviewCount += 1
-          return reviewCount === 1
+          return reviewCount < 5
             ? '[TEAM: CHANGES_REQUESTED] Fix the edge case before approval.'
             : '[TEAM: APPROVED] The fix is correct.'
         }
@@ -1718,13 +1718,10 @@ describe('Autonomous Team Mode', () => {
     room.rounds.sendToGroupChat('Review loop', members, 'Implement and review.')
     await settle(room, 'Review loop')
 
-    expect(room.gateway.calls.map(call => call.profile)).toEqual([
-      'builder', 'ops', 'research',
-      'builder', 'ops', 'research'
-    ])
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(Array.from({ length: 5 }, () => ['builder', 'ops', 'research']).flat())
     expect(room.gateway.calls[3].prompt).toContain('Fix the edge case before approval.')
     expect(room.chat.$groupChats.get()['Review loop'].autonomousTeam).toMatchObject({
-      iteration: 2,
+      iteration: 5,
       status: 'completed'
     })
   })
