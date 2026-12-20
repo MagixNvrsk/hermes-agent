@@ -1898,6 +1898,36 @@ describe('Autonomous Team Mode', () => {
     })
   })
 
+  it('stops an in-flight Developer turn without advancing to Tester or Reviewer', async () => {
+    let finish!: (reply: string) => void
+    const pendingReply = new Promise<string>(resolve => {
+      finish = resolve
+    })
+    const room = await loadRoom({ turn: () => pendingReply })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Stop in flight', members, '!team @builder @ops @research')
+    room.rounds.sendToGroupChat('Stop in flight', members, 'Implement this change.')
+    await drain(() => room.gateway.calls.length < 1)
+
+    await room.rounds.stopGroupThread('Stop in flight', null, members)
+    finish('Late Developer reply must be discarded.')
+    await drain(() => room.gateway.refcount() > 0)
+
+    const state = room.chat.$groupChats.get()['Stop in flight']
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(['builder'])
+    expect(state.log.filter(entry => entry.from.kind === 'member')).toHaveLength(0)
+    expect(state.autonomousTeam).toMatchObject({
+      enabled: false,
+      status: 'idle',
+      activeRole: undefined
+    })
+  })
+
   it('does not replace team assignments while a room run is active', async () => {
     const room = await loadRoom()
     const members: GroupMember[] = [
