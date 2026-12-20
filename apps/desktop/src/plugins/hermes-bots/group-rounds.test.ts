@@ -1876,6 +1876,57 @@ describe('Autonomous Team Mode', () => {
     })
   })
 
+  it('does not complete when Tester fails even if Reviewer incorrectly approves', async () => {
+    let developerRuns = 0
+    let reviewerRuns = 0
+    const room = await loadRoom({
+      turn: ({ profile }) => {
+        if (profile === 'builder') {
+          developerRuns += 1
+          return developerRuns === 1 ? 'Initial implementation.' : 'Fixed the failing tests.'
+        }
+        if (profile === 'ops') {
+          return developerRuns === 1
+            ? '[TEAM: TESTS_FAIL] Regression test failed; fix the parser edge case.'
+            : '[TEAM: TESTS_PASS] Regression test now passes.'
+        }
+        if (profile === 'research') {
+          reviewerRuns += 1
+          return reviewerRuns === 1
+            ? '[TEAM: APPROVED] Incorrect approval must not complete the run.'
+            : '[TEAM: APPROVED] Verified after tests passed.'
+        }
+        return '(pass)'
+      }
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Failed tests', members, '!team @builder @ops @research')
+    room.rounds.sendToGroupChat('Failed tests', members, 'Implement and verify this change.')
+    await settle(room, 'Failed tests')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual([
+      'builder', 'ops', 'research',
+      'builder', 'ops', 'research'
+    ])
+    expect(room.gateway.calls[3].prompt).toContain('Regression test failed; fix the parser edge case.')
+    expect(room.chat.$groupChats.get()['Failed tests'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 2,
+      handoffs: [
+        { role: 'tester', iteration: 1, status: 'completed' },
+        { role: 'reviewer', iteration: 1, status: 'completed' },
+        { role: 'developer', iteration: 2, status: 'completed' },
+        { role: 'tester', iteration: 2, status: 'completed' },
+        { role: 'reviewer', iteration: 2, status: 'completed' }
+      ]
+    })
+  })
+
   it('manual Stop disables an active autonomous configuration', async () => {
     const room = await loadRoom()
     const members: GroupMember[] = [
