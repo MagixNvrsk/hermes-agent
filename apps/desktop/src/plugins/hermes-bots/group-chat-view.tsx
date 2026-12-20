@@ -1215,10 +1215,15 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
   }
 
   const autonomousTeam = room.autonomousTeam
+  const autonomousTeamMemberName = (key: string) => {
+    const member = members.find(candidate => groupMemberKey(candidate) === key)
+
+    return member ? displayName(member, botRosterMeta(member, allMeta)) : key
+  }
   const autonomousTeamNames = autonomousTeam ? {
-    developer: (() => { const member = members.find(member => groupMemberKey(member) === autonomousTeam.developer); return member ? displayName(member, botRosterMeta(member, allMeta)) : autonomousTeam.developer })(),
-    tester: (() => { const member = members.find(member => groupMemberKey(member) === autonomousTeam.tester); return member ? displayName(member, botRosterMeta(member, allMeta)) : autonomousTeam.tester })(),
-    reviewer: (() => { const member = members.find(member => groupMemberKey(member) === autonomousTeam.reviewer); return member ? displayName(member, botRosterMeta(member, allMeta)) : autonomousTeam.reviewer })()
+    developer: autonomousTeamMemberName(autonomousTeam.developer),
+    tester: autonomousTeamMemberName(autonomousTeam.tester),
+    reviewer: autonomousTeamMemberName(autonomousTeam.reviewer)
   } : null
 
   const activityPanel = (
