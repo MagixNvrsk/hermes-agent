@@ -28,6 +28,7 @@ There is no iteration-count limit. Existing per-turn execution timeouts, user St
 - Send `!team off` to disable the mode and interrupt an active turn.
 - The room persists the team configuration and progress.
 - If Desktop restarts during a run, reopening the room re-queues the pipeline from its retained transcript.
+- Before each role handoff, the driver harvests completed late replies. If the gateway still reports a team member's previous turn as in-flight, the pipeline pauses and raises attention instead of submitting into a busy session.
 
 ## Scope
 
