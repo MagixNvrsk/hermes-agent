@@ -39,6 +39,9 @@ export function GroupAutonomousTeamStatus({
   const distinct = Boolean(developer && tester && reviewer) &&
     new Set([developer, tester, reviewer]).size === 3 &&
     [developer, tester, reviewer].every(key => availableKeys.includes(key))
+  const activeRoleLabel = team?.activeRole
+    ? ({ developer: 'Developer', tester: 'Tester', reviewer: 'Reviewer' } as const)[team.activeRole]
+    : null
   const status = team?.status === 'running'
     ? { label: 'Running', tone: 'text-(--ui-accent)' }
     : team?.status === 'completed'
@@ -76,6 +79,7 @@ export function GroupAutonomousTeamStatus({
           <>
             <span className={`font-medium ${status.tone}`}>{status.label}</span>
             <span className="text-(--ui-text-tertiary)">Iteration {team.iteration}</span>
+            {activeRoleLabel ? <span className="font-medium text-(--ui-accent)">Current: {activeRoleLabel}</span> : null}
           </>
         ) : (
           <span className="text-(--ui-text-tertiary)">Assign three agents to enable</span>
