@@ -971,6 +971,65 @@ async function harvestStrandedUntilSettled(group: string, members: GroupMember[]
   }
 }
 
+/** Configure the local Desktop autonomous pipeline from a room message.
+ * Syntax: !team @developer @tester @reviewer (the three handles are resolved
+ * through the same mention resolver as ordinary room messages). */
+function handleAutonomousTeamCommand(group: string, members: GroupMember[], text: string): boolean {
+  const command = String(text || '').trim()
+  if (!/^!team(?:\\s|$)/i.test(command)) return false
+
+  const action = command.slice('!team'.length).trim()
+  if (/^(off|stop)$/i.test(action)) {
+    updateGroupChat(group, room => {
+      room.autonomousTeam = room.autonomousTeam
+        ? { ...room.autonomousTeam, enabled: false, status: 'idle' }
+        : undefined
+      room.epoch = (room.epoch || 0) + 1
+      room.stoppedEpoch = room.epoch
+      room.running = false
+      room.turn = null
+      return room
+    })
+    recordGroupActivity(group, { kind: 'stopped', member: 'You', thread: null, preview: 'Autonomous Team Mode disabled.' })
+    return true
+  }
+
+  const parsed = parseGroupChatMentions(action, members)
+  const roleKeys = [...parsed.mentioned]
+  if (roleKeys.length !== 3 || new Set(roleKeys).size !== 3) {
+    host.notify({
+      kind: 'error',
+      message: 'Usage: !team @developer @tester @reviewer — mention exactly three different agents in that role order.'
+    })
+    return true
+  }
+
+  const [developer, tester, reviewer] = roleKeys
+  updateGroupChat(group, room => {
+    room.members = durableGroupChatMembers(members)
+    room.autonomousTeam = {
+      enabled: true,
+      developer,
+      tester,
+      reviewer,
+      iteration: 0,
+      status: 'idle'
+    }
+    return room
+  })
+  recordGroupActivity(group, {
+    kind: 'queued',
+    member: 'You',
+    thread: null,
+    preview: 'Autonomous Team Mode configured: Developer → Tester → Reviewer.'
+  })
+  host.notify({
+    kind: 'success',
+    message: 'Autonomous Team Mode configured. Send the task in this room to start the Developer → Tester → Reviewer loop.'
+  })
+  return true
+}
+
 /** User send into a group room. `thread` continues that thread (its reply
  *  box); omitted/null mints a NEW thread — the main composer's Slack shape.
  *  Appends and queues the target thread behind the active room drive,
@@ -985,6 +1044,8 @@ export function sendToGroupChat(
 ): null | string {
   if (group.startsWith('canonical:')) {throw new Error('This group chat runs on its gateway')}
   const trimmed = String(text || '').trim()
+
+  if (handleAutonomousTeamCommand(group, members, trimmed)) return null
 
   if (rejectGroupSlashCommand(trimmed)) {
     return null
