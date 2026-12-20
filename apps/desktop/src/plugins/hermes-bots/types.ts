@@ -225,6 +225,8 @@ export interface GroupAutonomousTeam {
   /** Runtime progress is persisted so a room can report/recover its last state. */
   iteration: number
   status: 'idle' | 'running' | 'completed' | 'failed'
+  /** Role currently receiving the team's turn; cleared at terminal states. */
+  activeRole?: 'developer' | 'tester' | 'reviewer'
   lastThread?: string
 }
 
