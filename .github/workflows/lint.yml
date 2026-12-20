@@ -50,7 +50,7 @@ jobs:
         uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7.0.1
         with:
           ref: ${{ inputs.commit }}
-          # useblacksmith/checkout mounts a local NVMe git mirror: fetch-depth: 0 copies refs
+          # GitHub-hosted checkout fetches the requested history directly from GitHub.
           # locally (~5s), whereas shallow or blob:none fetches disable alternate ref discovery
           # and force a ~79s server-side pack recomputation.
           fetch-depth: 0
