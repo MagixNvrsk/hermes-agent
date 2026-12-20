@@ -755,7 +755,7 @@ async function runAutonomousTeamLoop(
     resumeStagePending = false
 
     for (let stageIndex = firstStageIndex; stageIndex < stages.length; stageIndex++) {
-      const stage = stages[stageIndex];
+      const stage = stages[stageIndex]
       if (!context.binding.isLive() || !context.isCurrent()) {
         updateGroupChat(context.group, room => {
           if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
@@ -795,7 +795,7 @@ async function runAutonomousTeamLoop(
       const priorHandoff = [...(team.handoffs || [])].reverse().find(entry =>
         entry.role === stage.activeRole && entry.iteration === iteration && entry.status === 'working'
       )
-      if (resumingActiveIteration && !resumeStagePending && stageIndex === firstStageIndex && priorHandoff) {
+      if (resumingActiveIteration && stageIndex === firstStageIndex && priorHandoff) {
         const recoveredLog = (($groupChats.get()[context.group] || {}).log || []).filter(
           (entry: GroupMessage) => groupThreadOf(entry) === context.thread
         )
