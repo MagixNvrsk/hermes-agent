@@ -1215,25 +1215,35 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
   }
 
   const autonomousTeam = room.autonomousTeam
-  const autonomousTeamMemberName = (key: string) => {
-    const member = members.find(candidate => groupMemberKey(candidate) === key)
-
-    return member ? displayName(member, botRosterMeta(member, allMeta)) : key
+  const autonomousTeamMembers = memberDescriptors()
+  const autonomousTeamCandidates = autonomousTeamMembers.map(member => ({
+    key: groupMemberKey(member),
+    label: displayName(member, botRosterMeta(member, allMeta))
+  }))
+  const configureAutonomousTeam = (developer: string, tester: string, reviewer: string) => {
+    const roster = memberDescriptors()
+    const roles = [developer, tester, reviewer].map(key =>
+      roster.find(member => groupMemberKey(member) === key)
+    )
+    if (roles.some(member => !member) || new Set([developer, tester, reviewer]).size !== 3) {
+      host.notify({ kind: 'error', message: 'Choose three different active agents for the team roles.' })
+      return
+    }
+    const mentions = roles.map(member => `@${botHandle(member!.name, member!) || member!.name}`)
+    sendToGroupChat(group, roster, `!team ${mentions.join(' ')}`)
   }
-  const autonomousTeamNames = autonomousTeam ? {
-    developer: autonomousTeamMemberName(autonomousTeam.developer),
-    tester: autonomousTeamMemberName(autonomousTeam.tester),
-    reviewer: autonomousTeamMemberName(autonomousTeam.reviewer)
-  } : null
+  const disableAutonomousTeam = () => {
+    sendToGroupChat(group, memberDescriptors(), '!team off')
+  }
 
   const activityPanel = (
     <>
-      {autonomousTeam?.enabled && autonomousTeamNames ? (
+      {!group.startsWith('canonical:') ? (
         <GroupAutonomousTeamStatus
-          developer={autonomousTeamNames.developer}
-          reviewer={autonomousTeamNames.reviewer}
+          candidates={autonomousTeamCandidates}
+          onConfigure={configureAutonomousTeam}
+          onDisable={disableAutonomousTeam}
           team={autonomousTeam}
-          tester={autonomousTeamNames.tester}
         />
       ) : null}
     <div className="border-b border-(--ui-stroke-tertiary) px-4" data-room-activity-panel="">
