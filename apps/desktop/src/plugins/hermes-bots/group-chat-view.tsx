@@ -97,6 +97,7 @@ import { compressGroupMemberHistory } from './group-compress'
 import { gatewayGroupEngine, type GatewayGroupEngine } from './group-engine'
 import { sweepExternalGroupWrites } from './group-external-writes'
 import { GroupHoldStatus } from './group-hold-status'
+import { GroupAutonomousTeamStatus } from './group-autonomous-team-status'
 import {
   botGroups,
   groupChatMemberBots,
@@ -1213,7 +1214,23 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
     })
   }
 
+  const autonomousTeam = room.autonomousTeam
+  const autonomousTeamNames = autonomousTeam ? {
+    developer: members.find(member => groupMemberKey(member) === autonomousTeam.developer)?.name || autonomousTeam.developer,
+    tester: members.find(member => groupMemberKey(member) === autonomousTeam.tester)?.name || autonomousTeam.tester,
+    reviewer: members.find(member => groupMemberKey(member) === autonomousTeam.reviewer)?.name || autonomousTeam.reviewer
+  } : null
+
   const activityPanel = (
+    <>
+      {autonomousTeam?.enabled && autonomousTeamNames ? (
+        <GroupAutonomousTeamStatus
+          developer={autonomousTeamNames.developer}
+          reviewer={autonomousTeamNames.reviewer}
+          team={autonomousTeam}
+          tester={autonomousTeamNames.tester}
+        />
+      ) : null}
     <div className="border-b border-(--ui-stroke-tertiary) px-4" data-room-activity-panel="">
       <div className="mx-auto flex w-full max-w-[var(--portal-conversation-column,48rem)] items-center gap-1" data-room-activity-inner="">
         <RowButton
@@ -1278,6 +1295,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
         </div>
       ) : null}
     </div>
+    </>
   )
 
   const submit = () => {
