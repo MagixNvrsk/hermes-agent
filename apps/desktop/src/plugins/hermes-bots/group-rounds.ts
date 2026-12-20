@@ -323,7 +323,8 @@ function maskQuotedAndCodeSpans(value: string): string {
   const kept: string[] = []
   let fence = ''
 
-  for (const line of value.split('\n')) {
+  for (const line of value.split('
+')) {
     if (fence) {
       // Closing fence rows carry no content; an unterminated fence (a
       // cut-short paste) simply swallows the rest of the message.
@@ -354,10 +355,13 @@ function maskQuotedAndCodeSpans(value: string): string {
 
     // Typographic quotes too: macOS smart-quote substitution rewrites the
     // straight ones as the user types into the composer.
-    kept.push(line.replace(/`[^`\n]*`/g, mentionsOnly).replace(/["“”][^"“”\n]*["“”]/g, mentionsOnly))
+    kept.push(line.replace(/`[^`
+]*`/g, mentionsOnly).replace(/["“”][^"“”
+]*["“”]/g, mentionsOnly))
   }
 
-  return kept.join('\n')
+  return kept.join('
+')
 }
 
 /** #103893: where the stop/halt/pause tokens sit relative to the @tokens —
@@ -683,7 +687,10 @@ async function runAutonomousTeamLoop(
     return 'failed'
   }
 
-  // A persisted active role means this is a continuation of the same iteration.\n  // Fresh/manual retries (no active role) begin a new iteration as before.\n  const resumingActiveIteration = team.status === 'running' && team.lastThread === context.thread && Boolean(team.activeRole)\n  let iteration = Math.max(1, Number(team.iteration || 0) + (resumingActiveIteration ? 0 : 1))
+  // A persisted active role means this is a continuation of the same iteration.
+  // Fresh/manual retries (no active role) begin a new iteration as before.
+  const resumingActiveIteration = team.status === 'running' && team.lastThread === context.thread && Boolean(team.activeRole)
+  let iteration = Math.max(1, Number(team.iteration || 0) + (resumingActiveIteration ? 0 : 1))
   const lastMemberReply = (member: GroupMember) => {
     const log = (($groupChats.get()[context.group] || {}).log || []).filter(
       (entry: GroupMessage) => groupThreadOf(entry) === context.thread
@@ -732,7 +739,23 @@ async function runAutonomousTeamLoop(
       }
     ]
 
-    const roleOrder = ['developer', 'tester', 'reviewer'] as const\n    let firstStageIndex = 0\n    if (resumingActiveIteration && team.activeRole) {\n      const activeIndex = roleOrder.indexOf(team.activeRole)\n      if (activeIndex >= 0) {\n        firstStageIndex = activeIndex\n        const lastHandoff = [...(team.handoffs || [])].reverse().find(entry =>\n          entry.role === team.activeRole && entry.iteration === iteration\n        )\n        // A crash between completing a handoff and advancing activeRole\n        // must continue with the following role, not repeat completed work.\n        if (lastHandoff?.status === 'completed') firstStageIndex = Math.min(activeIndex + 1, stages.length)\n      }\n    }\n\n    for (let stageIndex = firstStageIndex; stageIndex < stages.length; stageIndex++) {\n      const stage = stages[stageIndex];
+    const roleOrder = ['developer', 'tester', 'reviewer'] as const
+    let firstStageIndex = 0
+    if (resumingActiveIteration && team.activeRole) {
+      const activeIndex = roleOrder.indexOf(team.activeRole)
+      if (activeIndex >= 0) {
+        firstStageIndex = activeIndex
+        const lastHandoff = [...(team.handoffs || [])].reverse().find(entry =>
+          entry.role === team.activeRole && entry.iteration === iteration
+        )
+        // A crash between completing a handoff and advancing activeRole
+        // must continue with the following role, not repeat completed work.
+        if (lastHandoff?.status === 'completed') firstStageIndex = Math.min(activeIndex + 1, stages.length)
+      }
+    }
+
+    for (let stageIndex = firstStageIndex; stageIndex < stages.length; stageIndex++) {
+      const stage = stages[stageIndex];
       if (!context.binding.isLive() || !context.isCurrent()) {
         updateGroupChat(context.group, room => {
           if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
@@ -833,7 +856,10 @@ async function runAutonomousTeamLoop(
 
       const result = await runGroupRoundMember({
         ...context,
-        teamInstruction: `ROLE: ${stage.role}\n${stage.instruction}\n\nWork autonomously. Do not ask the user to continue; hand off to the next role in this pipeline.`
+        teamInstruction: `ROLE: ${stage.role}
+${stage.instruction}
+
+Work autonomously. Do not ask the user to continue; hand off to the next role in this pipeline.`
       }, stage.member)
 
       if (!context.binding.isLive() || !context.isCurrent()) {
