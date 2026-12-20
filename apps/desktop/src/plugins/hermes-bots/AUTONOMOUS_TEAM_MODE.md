@@ -23,7 +23,7 @@ After the configuration confirmation, send the technical task as a normal room m
 3. **Reviewer** independently reviews the implementation and test report. It ends with `[TEAM: APPROVED]` only when there are no blocking findings and the Tester reported `[TEAM: TESTS_PASS]`. Otherwise it ends with `[TEAM: CHANGES_REQUESTED]` and actionable findings.
 4. A non-approved review starts another Developer → Tester → Reviewer iteration automatically.
 
-There is no iteration-count limit. Existing per-turn execution timeouts, user Stop, and failure handling still apply. A stage that fails to produce a usable handoff pauses the run and raises attention instead of silently spinning. The room panel shows the current role and iteration while work is running. The Activity timeline records each member's working/reply events in order, so the sequence of handoffs can be inspected by expanding it.
+There is no iteration-count limit. Existing per-turn execution timeouts, user Stop, and failure handling still apply. A stage that fails to produce a usable handoff pauses the run and raises attention instead of silently spinning. The room panel shows the current role and iteration while work is running. It also shows the five most recent handoffs (iteration, role, agent and outcome). The handoff journal is stored with the room record, bounded to the 30 most recent stages, and survives Desktop restarts. The Activity timeline remains available for lower-level working/reply events.
 
 ## Stop and recovery
 
