@@ -1650,6 +1650,21 @@ describe('stopGroupThread (#91868/#94569)', () => {
 })
 
 describe('Autonomous Team Mode', () => {
+  it('identifies unfinished role turns so recovery never submits into a busy session', async () => {
+    const { rounds } = await loadRoom()
+    const team = {
+      enabled: true,
+      developer: 'builder',
+      tester: 'ops',
+      reviewer: 'research',
+      iteration: 2,
+      status: 'running' as const
+    }
+
+    expect(rounds.autonomousTeamStrandedMembers(team, { builder: { before: 4 }, unrelated: 1 })).toEqual(['builder'])
+    expect(rounds.autonomousTeamStrandedMembers(team, {})).toEqual([])
+  })
+
   it('configures Developer → Tester → Reviewer from one ordered !team command', async () => {
     const room = await loadRoom({
       turn: ({ profile, prompt }) => {
