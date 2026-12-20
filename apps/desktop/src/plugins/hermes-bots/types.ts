@@ -221,6 +221,8 @@ export interface GroupAutonomousTeamHandoff {
   member: string
   iteration: number
   startedAt: number
+  /** Last transcript entry before this handoff; avoids millisecond timestamp collisions. */
+  startedAfterMessageId?: string
   finishedAt?: number
   status: 'working' | 'completed' | 'failed' | 'cancelled'
 }
