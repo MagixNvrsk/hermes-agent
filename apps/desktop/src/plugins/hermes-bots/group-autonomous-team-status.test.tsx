@@ -63,7 +63,15 @@ describe('Autonomous Team assignment panel', () => {
           enabled: true,
           iteration: 4,
           status: 'running',
-          activeRole: 'tester'
+          activeRole: 'tester',
+          handoffs: [{
+            role: 'developer',
+            member: 'builder',
+            iteration: 3,
+            startedAt: 100,
+            finishedAt: 120,
+            status: 'completed'
+          }]
         }}
       />
     )
@@ -71,6 +79,8 @@ describe('Autonomous Team assignment panel', () => {
     expect(screen.getByText('Running')).toBeTruthy()
     expect(screen.getByText('Iteration 4')).toBeTruthy()
     expect(screen.getByText('Current: Tester')).toBeTruthy()
+    expect(screen.getByText('#3 · Developer — Builder')).toBeTruthy()
+    expect(screen.getByText('Completed', { selector: 'span' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
     expect(onDisable).toHaveBeenCalledOnce()
   })
