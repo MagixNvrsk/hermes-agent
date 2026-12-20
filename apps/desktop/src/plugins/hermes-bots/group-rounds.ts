@@ -894,11 +894,16 @@ export async function runGroupChatRounds(group: string, members: GroupMember[], 
     exitKind = 'capped'
   } finally {
     if (isCurrent()) {
-      recordGroupActivity(group, {
-        kind: exitKind,
-        member: null,
-        thread
-      })
+      const teamStatus = ($groupChats.get()[group] || {}).autonomousTeam?.status
+      // Autonomous Team Mode records its own terminal outcome (including the
+      // completion preview); do not append a second generic settled/capped row.
+      if (teamStatus !== 'completed' && teamStatus !== 'failed') {
+        recordGroupActivity(group, {
+          kind: exitKind,
+          member: null,
+          thread
+        })
+      }
       updateGroupChat(group, (r: GroupChatRoom) => {
         r.running = false
         r.turn = null
