@@ -85,6 +85,26 @@ export function GroupAutonomousTeamStatus({
           <span className="text-(--ui-text-tertiary)">Assign three agents to enable</span>
         )}
       </div>
+      {team?.handoffs?.length ? (
+        <div className="grid gap-1 border-t border-(--ui-stroke-tertiary) pt-2" aria-label="Team handoff history">
+          <span className="text-[0.7rem] font-medium text-(--ui-text-secondary)">Recent handoffs</span>
+          {[...team.handoffs].slice(-5).reverse().map((handoff, index) => {
+            const role = ({ developer: 'Developer', tester: 'Tester', reviewer: 'Reviewer' } as const)[handoff.role]
+            const member = candidates.find(candidate => candidate.key === handoff.member)?.label || handoff.member
+            const result = ({ working: 'Working', completed: 'Completed', failed: 'Failed', cancelled: 'Cancelled' } as const)[handoff.status]
+            return (
+              <div className="flex min-w-0 items-center gap-2 text-[0.68rem]" key={`${handoff.startedAt}:${handoff.role}:${index}`}>
+                <span className="min-w-0 flex-1 truncate text-(--ui-text-secondary)">
+                  #{handoff.iteration} · {role} — {member}
+                </span>
+                <span className={handoff.status === 'failed' ? 'text-destructive' : handoff.status === 'working' ? 'text-(--ui-accent)' : 'text-(--ui-text-tertiary)'}>
+                  {result}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {roleSelect('Developer', developer, setDeveloper)}
         {roleSelect('Tester', tester, setTester)}
