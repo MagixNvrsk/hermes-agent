@@ -32,7 +32,7 @@ import { rejectGroupSlashCommand } from './group-slash'
 import { GROUP_TURN_HARD_CAP_MS, harvestStrandedGroupReply } from './group-turns'
 import { botsText } from './i18n'
 import { requestForBot } from './routing'
-import type { Attachment, GroupMember, GroupMessage } from './types'
+import type { Attachment, GroupAutonomousTeam, GroupMember, GroupMessage } from './types'
 
 // ── group chats: bounded round-robin coordination over a shared room log ─────
 //
@@ -638,6 +638,102 @@ async function harvestGroupRoundMembers(context: GroupRoundMemberContext): Promi
   return true
 }
 
+/** Autonomous Developer → Tester → Reviewer loop. Unlike collaborative room
+ * rounds, this pipeline is intentionally unbounded: it ends only when the
+ * reviewer explicitly approves, a stage fails, or the user stops the room.
+ * Each stage is still a normal serialized member turn, so existing session
+ * ownership, watermarks, cancellation and late-reply handling remain in force. */
+async function runAutonomousTeamLoop(
+  context: GroupRoundMemberContext,
+  team: GroupAutonomousTeam
+): Promise<'completed' | 'failed' | 'cancelled'> {
+  const members = context.members
+  const developer = members.find(member => groupMemberKey(member) === team.developer)
+  const tester = members.find(member => groupMemberKey(member) === team.tester)
+  const reviewer = members.find(member => groupMemberKey(member) === team.reviewer)
+
+  if (!developer || !tester || !reviewer || new Set([team.developer, team.tester, team.reviewer]).size !== 3) {
+    updateGroupChat(context.group, room => {
+      if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'failed' }
+      return room
+    })
+    recordGroupActivity(context.group, { kind: 'failed', member: null, thread: context.thread, reason: 'Autonomous Team Mode requires three distinct, active members assigned to Developer, Tester and Reviewer.' })
+    return 'failed'
+  }
+
+  let iteration = Math.max(1, Number(team.iteration || 0) + 1)
+  const lastMemberReply = (member: GroupMember) => {
+    const log = (($groupChats.get()[context.group] || {}).log || []).filter(
+      (entry: GroupMessage) => groupThreadOf(entry) === context.thread
+    )
+    return [...log].reverse().find(entry => entry.from.kind === 'member' && entry.from.name === member.name)?.text || ''
+  }
+  const fail = (reason: string): 'failed' => {
+    updateGroupChat(context.group, room => {
+      if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'failed', iteration, lastThread: context.thread }
+      return room
+    })
+    recordGroupActivity(context.group, { kind: 'failed', member: null, thread: context.thread, reason })
+    $groupNeedsYou.set({ ...$groupNeedsYou.get(), [context.group]: true })
+    return 'failed'
+  }
+
+  while (context.binding.isLive() && context.isCurrent()) {
+    updateGroupChat(context.group, room => {
+      if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'running', iteration, lastThread: context.thread }
+      return room
+    })
+
+    const stages = [
+      {
+        member: developer,
+        role: 'DEVELOPER',
+        instruction: `You are the implementation agent in Autonomous Team Mode (iteration ${iteration}). Implement the user's task or address the latest Tester/Reviewer feedback. Make real changes in the shared working tree. Do not claim tests passed unless you ran them. Finish with a concise handoff describing changed files and known risks.`
+      },
+      {
+        member: tester,
+        role: 'TESTER',
+        instruction: `You are the independent test agent in Autonomous Team Mode (iteration ${iteration}). Inspect the Developer's latest changes, run the relevant available tests/build/type checks, and report exact commands and results. Do not silently fix implementation code; report actionable failures to Developer. End with exactly one status marker: [TEAM: TESTS_PASS] or [TEAM: TESTS_FAIL].`
+      },
+      {
+        member: reviewer,
+        role: 'REVIEWER',
+        instruction: `You are the independent code reviewer in Autonomous Team Mode (iteration ${iteration}). Review the implementation and the Tester report. Approve ONLY when there are no blocking correctness/security/maintainability issues AND the latest Tester report contains [TEAM: TESTS_PASS]. If everything is acceptable, end with [TEAM: APPROVED]. Otherwise give Developer concrete, actionable findings and end with [TEAM: CHANGES_REQUESTED]. Never approve untested or failing changes.`
+      }
+    ]
+
+    for (const stage of stages) {
+      if (!context.binding.isLive() || !context.isCurrent()) return 'cancelled'
+      const result = await runGroupRoundMember({
+        ...context,
+        teamInstruction: `ROLE: ${stage.role}\n${stage.instruction}\n\nWork autonomously. Do not ask the user to continue; hand off to the next role in this pipeline.`
+      }, stage.member)
+
+      if (!context.binding.isLive() || !context.isCurrent()) return 'cancelled'
+      if (!result) return fail(`${stage.role} did not produce a usable handoff. The autonomous run was paused for attention.`)
+    }
+
+    const testerReport = lastMemberReply(tester)
+    const reviewerReport = lastMemberReply(reviewer)
+    const testsPassed = /\[TEAM:\s*TESTS_PASS\]/i.test(testerReport)
+    const approved = /\[TEAM:\s*APPROVED\]/i.test(reviewerReport)
+
+    if (testsPassed && approved) {
+      updateGroupChat(context.group, room => {
+        if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'completed', iteration, lastThread: context.thread }
+        return room
+      })
+      recordGroupActivity(context.group, { kind: 'settled', member: null, thread: context.thread, preview: `Autonomous team approved after ${iteration} iteration(s).` })
+      $groupNeedsYou.set({ ...$groupNeedsYou.get(), [context.group]: true })
+      return 'completed'
+    }
+
+    iteration += 1
+  }
+
+  return 'cancelled'
+}
+
 /** Drive one bounded round-robin turn for ONE THREAD. Serial — one member at
  *  a time. User follow-ups queue behind this drive; Stop invalidates its
  *  epoch and discards queued continuations.
@@ -680,6 +776,13 @@ export async function runGroupChatRounds(group: string, members: GroupMember[], 
   let exitKind: 'capped' | 'settled' = 'settled'
 
   try {
+    const autonomousTeam = ($groupChats.get()[group] || {}).autonomousTeam
+    if (autonomousTeam?.enabled) {
+      const outcome = await runAutonomousTeamLoop(context, autonomousTeam)
+      if (outcome === 'failed') exitKind = 'capped'
+      return
+    }
+
     for (let round = 0; round < GROUP_CHAT_MAX_ROUNDS; round++) {
       if (!(await harvestGroupRoundMembers(context))) {
         return
