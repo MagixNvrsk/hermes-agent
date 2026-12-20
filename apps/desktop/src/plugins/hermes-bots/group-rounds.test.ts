@@ -1649,7 +1649,6 @@ describe('stopGroupThread (#91868/#94569)', () => {
   })
 })
 
-
 describe('Autonomous Team Mode', () => {
   it('configures Developer → Tester → Reviewer from one ordered !team command', async () => {
     const room = await loadRoom({
@@ -1718,7 +1717,9 @@ describe('Autonomous Team Mode', () => {
     room.rounds.sendToGroupChat('Review loop', members, 'Implement and review.')
     await settle(room, 'Review loop')
 
-    expect(room.gateway.calls.map(call => call.profile)).toEqual(Array.from({ length: 5 }, () => ['builder', 'ops', 'research']).flat())
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(
+      Array.from({ length: 5 }, () => ['builder', 'ops', 'research']).flat()
+    )
     expect(room.gateway.calls[3].prompt).toContain('Fix the edge case before approval.')
     expect(room.chat.$groupChats.get()['Review loop'].autonomousTeam).toMatchObject({
       iteration: 5,
@@ -1763,6 +1764,28 @@ describe('Autonomous Team Mode', () => {
     expect(room.chat.$groupChats.get()['Resume team'].autonomousTeam).toMatchObject({
       status: 'completed',
       iteration: 3
+    })
+  })
+
+  it('manual Stop disables an active autonomous configuration', async () => {
+    const room = await loadRoom()
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Manual stop', members, '!team @builder @ops @research')
+    room.chat.updateGroupChat('Manual stop', state => ({
+      ...state,
+      autonomousTeam: { ...state.autonomousTeam!, status: 'running' }
+    }), { sync: false })
+
+    await room.rounds.stopGroupThread('Manual stop', null, members)
+
+    expect(room.chat.$groupChats.get()['Manual stop'].autonomousTeam).toMatchObject({
+      enabled: false,
+      status: 'idle'
     })
   })
 
