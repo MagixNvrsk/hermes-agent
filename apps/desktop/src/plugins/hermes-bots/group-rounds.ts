@@ -658,6 +658,8 @@ async function runAutonomousTeamLoop(
       return room
     })
     recordGroupActivity(context.group, { kind: 'failed', member: null, thread: context.thread, reason: 'Autonomous Team Mode requires three distinct, active members assigned to Developer, Tester and Reviewer.' })
+    $groupNeedsYou.set({ ...$groupNeedsYou.get(), [context.group]: true })
+    host.notify({ kind: 'error', message: 'Autonomous Team Mode needs three distinct, active agents assigned to Developer, Tester and Reviewer.' })
     return 'failed'
   }
 
@@ -1027,6 +1029,7 @@ function handleAutonomousTeamCommand(group: string, members: GroupMember[], text
   const [developer, tester, reviewer] = roleKeys
   updateGroupChat(group, room => {
     room.members = durableGroupChatMembers(members)
+    room.holds = {}
     room.autonomousTeam = {
       enabled: true,
       developer,
