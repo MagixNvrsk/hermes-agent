@@ -1703,7 +1703,13 @@ describe('Autonomous Team Mode', () => {
     expect(room.chat.$groupChats.get().Autonomous.autonomousTeam).toMatchObject({
       enabled: true,
       iteration: 1,
-      status: 'completed'
+      status: 'completed',
+      activeRole: undefined,
+      handoffs: [
+        { role: 'developer', member: 'builder', iteration: 1, status: 'completed' },
+        { role: 'tester', member: 'ops', iteration: 1, status: 'completed' },
+        { role: 'reviewer', member: 'research', iteration: 1, status: 'completed' }
+      ]
     })
   })
 
