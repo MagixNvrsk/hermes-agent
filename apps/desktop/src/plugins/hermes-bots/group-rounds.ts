@@ -999,7 +999,7 @@ export function resumeAutonomousTeam(group: string, members: GroupMember[]): boo
  * through the same mention resolver as ordinary room messages). */
 function handleAutonomousTeamCommand(group: string, members: GroupMember[], text: string): boolean {
   const command = String(text || '').trim()
-  if (!/^!team(?:\\s|$)/i.test(command)) return false
+  if (!/^!team(?:\s|$)/i.test(command)) return false
 
   const action = command.slice('!team'.length).trim()
   if (/^(off|stop)$/i.test(action)) {
