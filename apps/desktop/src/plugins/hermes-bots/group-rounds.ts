@@ -692,11 +692,16 @@ async function runAutonomousTeamLoop(
     // current iteration. Use the durable handoff start as the reply boundary;
     // if the handoff is missing, fail closed instead of reusing old evidence.
     const handoff = [...(($groupChats.get()[context.group] || {}).autonomousTeam?.handoffs || [])].reverse().find(
-      entry => entry.role === role && entry.iteration === iteration && entry.member === groupMemberKey(member) && entry.status === 'completed'
+      entry =>
+        entry.role === role &&
+        entry.iteration === iteration &&
+        entry.member === groupMemberKey(member) &&
+        entry.status === 'completed'
     )
     if (!handoff) return ''
     const log = (($groupChats.get()[context.group] || {}).log || []).filter(
-      (entry: GroupMessage) => groupThreadOf(entry) === context.thread && Number(entry.at || 0) >= Number(handoff.startedAt || Number.MAX_SAFE_INTEGER)
+      (entry: GroupMessage) =>
+        groupThreadOf(entry) === context.thread && Number(entry.at || 0) >= Number(handoff.startedAt)
     )
     return [...log].reverse().find(entry => entry.from.kind === 'member' && isGroupChatSelf(entry.from, member))?.text || ''
   }
