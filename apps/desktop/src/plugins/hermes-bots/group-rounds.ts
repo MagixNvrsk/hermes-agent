@@ -669,7 +669,7 @@ async function runAutonomousTeamLoop(
 
   if (!developer || !tester || !reviewer || new Set([team.developer, team.tester, team.reviewer]).size !== 3) {
     updateGroupChat(context.group, room => {
-      if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'failed' }
+      if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'failed', activeRole: undefined }
       return room
     })
     recordGroupActivity(context.group, {
@@ -693,7 +693,7 @@ async function runAutonomousTeamLoop(
   const fail = (reason: string): 'failed' => {
     updateGroupChat(context.group, room => {
       if (room.autonomousTeam) {
-        room.autonomousTeam = { ...room.autonomousTeam, status: 'failed', iteration, lastThread: context.thread }
+        room.autonomousTeam = { ...room.autonomousTeam, status: 'failed', iteration, activeRole: undefined, lastThread: context.thread }
       }
       return room
     })
@@ -715,22 +715,32 @@ async function runAutonomousTeamLoop(
       {
         member: developer,
         role: 'DEVELOPER',
+        activeRole: 'developer' as const,
         instruction: `You are the implementation agent in Autonomous Team Mode (iteration ${iteration}). Implement the user's task or address the latest Tester/Reviewer feedback. Make real changes in the shared working tree. Do not claim tests passed unless you ran them. Finish with a concise handoff describing changed files and known risks.`
       },
       {
         member: tester,
         role: 'TESTER',
+        activeRole: 'tester' as const,
         instruction: `You are the independent test agent in Autonomous Team Mode (iteration ${iteration}). Inspect the Developer's latest changes, run the relevant available tests/build/type checks, and report exact commands and results. Do not silently fix implementation code; report actionable failures to Developer. End with exactly one status marker: [TEAM: TESTS_PASS] or [TEAM: TESTS_FAIL].`
       },
       {
         member: reviewer,
         role: 'REVIEWER',
+        activeRole: 'reviewer' as const,
         instruction: `You are the independent code reviewer in Autonomous Team Mode (iteration ${iteration}). Review the implementation and the Tester report. Approve ONLY when there are no blocking correctness/security/maintainability issues AND the latest Tester report contains [TEAM: TESTS_PASS]. If everything is acceptable, end with [TEAM: APPROVED]. Otherwise give Developer concrete, actionable findings and end with [TEAM: CHANGES_REQUESTED]. Never approve untested or failing changes.`
       }
     ]
 
     for (const stage of stages) {
       if (!context.binding.isLive() || !context.isCurrent()) return 'cancelled'
+
+      updateGroupChat(context.group, room => {
+        if (room.autonomousTeam) {
+          room.autonomousTeam = { ...room.autonomousTeam, status: 'running', iteration, activeRole: stage.activeRole, lastThread: context.thread }
+        }
+        return room
+      })
 
       // A Desktop restart can leave the last member turn marked stranded.
       // Harvest completed replies before the next handoff, but never submit
@@ -749,7 +759,13 @@ async function runAutonomousTeamLoop(
         teamInstruction: `ROLE: ${stage.role}\n${stage.instruction}\n\nWork autonomously. Do not ask the user to continue; hand off to the next role in this pipeline.`
       }, stage.member)
 
-      if (!context.binding.isLive() || !context.isCurrent()) return 'cancelled'
+      if (!context.binding.isLive() || !context.isCurrent()) {
+        updateGroupChat(context.group, room => {
+          if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
+          return room
+        })
+        return 'cancelled'
+      }
       if (!result) return fail(`${stage.role} did not produce a usable handoff. The autonomous run was paused for attention.`)
     }
 
@@ -761,7 +777,7 @@ async function runAutonomousTeamLoop(
     if (testsPassed && approved) {
       updateGroupChat(context.group, room => {
         if (room.autonomousTeam) {
-          room.autonomousTeam = { ...room.autonomousTeam, status: 'completed', iteration, lastThread: context.thread }
+          room.autonomousTeam = { ...room.autonomousTeam, status: 'completed', iteration, activeRole: undefined, lastThread: context.thread }
         }
         return room
       })
@@ -774,6 +790,10 @@ async function runAutonomousTeamLoop(
     iteration += 1
   }
 
+  updateGroupChat(context.group, room => {
+    if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
+    return room
+  })
   return 'cancelled'
 }
 
