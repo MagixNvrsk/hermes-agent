@@ -27,14 +27,13 @@ export function GroupAutonomousTeamStatus({
   const [tester, setTester] = useState(team?.tester || firstThree[1] || '')
   const [reviewer, setReviewer] = useState(team?.reviewer || firstThree[2] || '')
 
-  const candidateSignature = availableKeys.join('|')
+  const candidateSignature = availableKeys.join('\u0000')
   useEffect(() => {
-    const fallback = availableKeys
+    const fallback = candidateSignature ? candidateSignature.split('\u0000') : []
     setDeveloper(team?.developer && fallback.includes(team.developer) ? team.developer : fallback[0] || '')
     setTester(team?.tester && fallback.includes(team.tester) ? team.tester : fallback[1] || '')
     setReviewer(team?.reviewer && fallback.includes(team.reviewer) ? team.reviewer : fallback[2] || '')
     // Candidate identity changes only when the seated roster changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidateSignature, team?.developer, team?.tester, team?.reviewer])
 
   const distinct = Boolean(developer && tester && reviewer) &&
