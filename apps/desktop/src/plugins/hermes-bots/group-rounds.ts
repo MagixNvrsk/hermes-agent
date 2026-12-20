@@ -27,8 +27,8 @@ import {
   groupSessionKey,
   hasThreadScopedGroupSession
 } from './group-membership'
-import { isGroupChatSelf } from './group-round-prompt'
 import { type GroupRoundMemberContext, runGroupContinuationMembers, runGroupRoundMember } from './group-round-members'
+import { isGroupChatSelf } from './group-round-prompt'
 import { rejectGroupSlashCommand } from './group-slash'
 import { GROUP_TURN_HARD_CAP_MS, harvestStrandedGroupReply } from './group-turns'
 import { botsText } from './i18n'
@@ -661,7 +661,12 @@ async function runAutonomousTeamLoop(
       if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'failed' }
       return room
     })
-    recordGroupActivity(context.group, { kind: 'failed', member: null, thread: context.thread, reason: 'Autonomous Team Mode requires three distinct, active members assigned to Developer, Tester and Reviewer.' })
+    recordGroupActivity(context.group, {
+      kind: 'failed',
+      member: null,
+      thread: context.thread,
+      reason: 'Autonomous Team Mode requires three distinct, active members assigned to Developer, Tester and Reviewer.'
+    })
     $groupNeedsYou.set({ ...$groupNeedsYou.get(), [context.group]: true })
     host.notify({ kind: 'error', message: 'Autonomous Team Mode needs three distinct, active agents assigned to Developer, Tester and Reviewer.' })
     return 'failed'
@@ -676,7 +681,9 @@ async function runAutonomousTeamLoop(
   }
   const fail = (reason: string): 'failed' => {
     updateGroupChat(context.group, room => {
-      if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'failed', iteration, lastThread: context.thread }
+      if (room.autonomousTeam) {
+        room.autonomousTeam = { ...room.autonomousTeam, status: 'failed', iteration, lastThread: context.thread }
+      }
       return room
     })
     recordGroupActivity(context.group, { kind: 'failed', member: null, thread: context.thread, reason })
@@ -687,7 +694,9 @@ async function runAutonomousTeamLoop(
 
   while (context.binding.isLive() && context.isCurrent()) {
     updateGroupChat(context.group, room => {
-      if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'running', iteration, lastThread: context.thread }
+      if (room.autonomousTeam) {
+        room.autonomousTeam = { ...room.autonomousTeam, status: 'running', iteration, lastThread: context.thread }
+      }
       return room
     })
 
@@ -727,7 +736,9 @@ async function runAutonomousTeamLoop(
 
     if (testsPassed && approved) {
       updateGroupChat(context.group, room => {
-        if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'completed', iteration, lastThread: context.thread }
+        if (room.autonomousTeam) {
+          room.autonomousTeam = { ...room.autonomousTeam, status: 'completed', iteration, lastThread: context.thread }
+        }
         return room
       })
       recordGroupActivity(context.group, { kind: 'settled', member: null, thread: context.thread, preview: `Autonomous team approved after ${iteration} iteration(s).` })
