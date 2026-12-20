@@ -1243,6 +1243,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
           candidates={autonomousTeamCandidates}
           onConfigure={configureAutonomousTeam}
           onDisable={disableAutonomousTeam}
+          locked={room.running || autonomousTeam?.status === 'running'}
           team={autonomousTeam}
         />
       ) : null}
