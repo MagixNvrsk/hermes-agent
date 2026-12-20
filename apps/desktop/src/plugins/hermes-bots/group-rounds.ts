@@ -699,10 +699,17 @@ async function runAutonomousTeamLoop(
         entry.status === 'completed'
     )
     if (!handoff) return ''
-    const log = (($groupChats.get()[context.group] || {}).log || []).filter(
-      (entry: GroupMessage) =>
-        groupThreadOf(entry) === context.thread && Number(entry.at || 0) >= Number(handoff.startedAt)
+    const threadLog = (($groupChats.get()[context.group] || {}).log || []).filter(
+      (entry: GroupMessage) => groupThreadOf(entry) === context.thread
     )
+    const boundaryIndex = handoff.startedAfterMessageId
+      ? threadLog.findIndex(entry => entry.id === handoff.startedAfterMessageId)
+      : -1
+    // New handoffs use an exact transcript boundary. Older persisted handoffs
+    // retain the timestamp fallback for backwards compatibility.
+    const log = boundaryIndex >= 0
+      ? threadLog.slice(boundaryIndex + 1)
+      : threadLog.filter(entry => Number(entry.at || 0) >= Number(handoff.startedAt))
     return [...log].reverse().find(entry => entry.from.kind === 'member' && isGroupChatSelf(entry.from, member))?.text || ''
   }
   const fail = (reason: string): 'failed' => {
@@ -834,6 +841,10 @@ async function runAutonomousTeamLoop(
       }
 
       const handoffStartedAt = Date.now()
+      const threadLogBeforeHandoff = (($groupChats.get()[context.group] || {}).log || []).filter(
+        (entry: GroupMessage) => groupThreadOf(entry) === context.thread
+      )
+      const startedAfterMessageId = threadLogBeforeHandoff[threadLogBeforeHandoff.length - 1]?.id
       updateGroupChat(context.group, room => {
         if (room.autonomousTeam) {
           const handoffs = [...(room.autonomousTeam.handoffs || []), {
@@ -841,6 +852,7 @@ async function runAutonomousTeamLoop(
             member: groupMemberKey(stage.member),
             iteration,
             startedAt: handoffStartedAt,
+            ...(startedAfterMessageId ? { startedAfterMessageId } : {}),
             status: 'working' as const
           }].slice(-30)
           room.autonomousTeam = { ...room.autonomousTeam, handoffs }
