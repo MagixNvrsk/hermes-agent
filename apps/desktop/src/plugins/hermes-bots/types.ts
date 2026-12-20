@@ -216,7 +216,21 @@ export interface GroupHold {
   noted?: boolean
 }
 
+export interface GroupAutonomousTeam {
+  /** Durable role assignments use groupMemberKey(), not display names. */
+  developer: string
+  tester: string
+  reviewer: string
+  enabled: boolean
+  /** Runtime progress is persisted so a room can report/recover its last state. */
+  iteration: number
+  status: 'idle' | 'running' | 'completed' | 'failed'
+  lastThread?: string
+}
+
 export interface GroupChat {
+  /** Optional autonomous Developer → Tester → Reviewer loop. */
+  autonomousTeam?: GroupAutonomousTeam
   /** Whether user text may create sticky member holds. Defaults to true for
    *  rooms written by older builds; the room settings switch can disable it. */
   holdDetection?: boolean
