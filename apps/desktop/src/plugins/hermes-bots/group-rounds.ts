@@ -563,7 +563,7 @@ export async function stopGroupThread(group: string, thread: null | string, memb
     r.running = false
     r.turn = null
     if (r.autonomousTeam?.enabled) {
-      r.autonomousTeam = { ...r.autonomousTeam, enabled: false, status: 'idle' }
+      r.autonomousTeam = { ...r.autonomousTeam, enabled: false, status: 'idle', activeRole: undefined }
     }
 
     // Same hold shape applyGroupHoldDirective mints for "@all stop" — unless
@@ -733,7 +733,13 @@ async function runAutonomousTeamLoop(
     ]
 
     for (const stage of stages) {
-      if (!context.binding.isLive() || !context.isCurrent()) return 'cancelled'
+      if (!context.binding.isLive() || !context.isCurrent()) {
+        updateGroupChat(context.group, room => {
+          if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
+          return room
+        })
+        return 'cancelled'
+      }
 
       updateGroupChat(context.group, room => {
         if (room.autonomousTeam) {
@@ -745,7 +751,13 @@ async function runAutonomousTeamLoop(
       // A Desktop restart can leave the last member turn marked stranded.
       // Harvest completed replies before the next handoff, but never submit
       // into a session that the gateway still reports as in-flight.
-      if (!(await harvestGroupRoundMembers(context))) return 'cancelled'
+      if (!(await harvestGroupRoundMembers(context))) {
+        updateGroupChat(context.group, room => {
+          if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
+          return room
+        })
+        return 'cancelled'
+      }
       const stranded = ($groupChats.get()[context.group] || {}).stranded || {}
       const pendingRoles = autonomousTeamStrandedMembers(team, stranded)
       if (pendingRoles.length) {
@@ -1072,7 +1084,7 @@ function handleAutonomousTeamCommand(group: string, members: GroupMember[], text
     void stopGroupThread(group, null, members)
     updateGroupChat(group, room => {
       room.autonomousTeam = room.autonomousTeam
-        ? { ...room.autonomousTeam, enabled: false, status: 'idle' }
+        ? { ...room.autonomousTeam, enabled: false, status: 'idle', activeRole: undefined }
         : undefined
       return room
     })
