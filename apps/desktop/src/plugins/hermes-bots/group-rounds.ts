@@ -683,7 +683,7 @@ async function runAutonomousTeamLoop(
     return 'failed'
   }
 
-  let iteration = Math.max(1, Number(team.iteration || 0) + 1)
+  // A persisted active role means this is a continuation of the same iteration.\n  // Fresh/manual retries (no active role) begin a new iteration as before.\n  const resumingActiveIteration = team.status === 'running' && team.lastThread === context.thread && Boolean(team.activeRole)\n  let iteration = Math.max(1, Number(team.iteration || 0) + (resumingActiveIteration ? 0 : 1))
   const lastMemberReply = (member: GroupMember) => {
     const log = (($groupChats.get()[context.group] || {}).log || []).filter(
       (entry: GroupMessage) => groupThreadOf(entry) === context.thread
@@ -732,7 +732,7 @@ async function runAutonomousTeamLoop(
       }
     ]
 
-    for (const stage of stages) {
+    const roleOrder = ['developer', 'tester', 'reviewer'] as const\n    let firstStageIndex = 0\n    if (resumingActiveIteration && team.activeRole) {\n      const activeIndex = roleOrder.indexOf(team.activeRole)\n      if (activeIndex >= 0) {\n        firstStageIndex = activeIndex\n        const lastHandoff = [...(team.handoffs || [])].reverse().find(entry =>\n          entry.role === team.activeRole && entry.iteration === iteration\n        )\n        // A crash between completing a handoff and advancing activeRole\n        // must continue with the following role, not repeat completed work.\n        if (lastHandoff?.status === 'completed') firstStageIndex = Math.min(activeIndex + 1, stages.length)\n      }\n    }\n\n    for (let stageIndex = firstStageIndex; stageIndex < stages.length; stageIndex++) {\n      const stage = stages[stageIndex];
       if (!context.binding.isLive() || !context.isCurrent()) {
         updateGroupChat(context.group, room => {
           if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
@@ -764,6 +764,38 @@ async function runAutonomousTeamLoop(
         return fail(
           `Cannot safely continue: an unfinished team turn is still running for ${pendingRoles.join(', ')}. Reopen the room after that turn finishes.`
         )
+      }
+
+      // Recovery can harvest a reply whose handoff was persisted as working
+      // immediately before Desktop exited. Mark it complete and continue,
+      // rather than submitting the same task to that member again.
+      const priorHandoff = [...(team.handoffs || [])].reverse().find(entry =>
+        entry.role === stage.activeRole && entry.iteration === iteration && entry.status === 'working'
+      )
+      if (resumingActiveIteration && stageIndex === firstStageIndex && priorHandoff) {
+        const recoveredLog = (($groupChats.get()[context.group] || {}).log || []).filter(
+          (entry: GroupMessage) => groupThreadOf(entry) === context.thread
+        )
+        const recoveredReply = recoveredLog.some(entry =>
+          entry.from.kind === 'member' &&
+          isGroupChatSelf(entry.from, stage.member) &&
+          Number(entry.at || 0) >= Number(priorHandoff.startedAt || 0)
+        )
+        if (recoveredReply) {
+          updateGroupChat(context.group, room => {
+            if (room.autonomousTeam) {
+              const handoffs = [...(room.autonomousTeam.handoffs || [])]
+              const index = handoffs.findIndex(entry =>
+                entry.role === priorHandoff.role && entry.iteration === priorHandoff.iteration &&
+                entry.startedAt === priorHandoff.startedAt
+              )
+              if (index >= 0) handoffs[index] = { ...handoffs[index], status: 'completed', finishedAt: Date.now() }
+              room.autonomousTeam = { ...room.autonomousTeam, handoffs }
+            }
+            return room
+          })
+          continue
+        }
       }
 
       const handoffStartedAt = Date.now()
