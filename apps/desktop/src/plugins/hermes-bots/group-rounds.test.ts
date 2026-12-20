@@ -1788,6 +1788,49 @@ describe('Autonomous Team Mode', () => {
     })
   })
 
+  it('continues after a completed handoff when the active role was not advanced before restart', async () => {
+    const room = await loadRoom({
+      turn: ({ profile }) => profile === 'ops'
+        ? '[TEAM: TESTS_PASS] Tests passed.'
+        : profile === 'research'
+          ? '[TEAM: APPROVED] Approved.'
+          : 'Unexpected repeated stage.'
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+    const thread = 'resume-after-developer'
+    room.chat.appendGroupChatEntry('Resume completed stage', { kind: 'user', name: 'You' }, 'Implement and verify.', thread)
+    room.chat.updateGroupChat('Resume completed stage', state => ({
+      ...state,
+      members,
+      autonomousTeam: {
+        enabled: true,
+        developer: 'builder',
+        tester: 'ops',
+        reviewer: 'research',
+        iteration: 2,
+        status: 'running',
+        activeRole: 'developer',
+        lastThread: thread,
+        handoffs: [
+          { role: 'developer', member: 'builder', iteration: 2, startedAt: Date.now() - 1000, finishedAt: Date.now() - 500, status: 'completed' }
+        ]
+      }
+    }), { sync: false })
+
+    expect(room.rounds.resumeAutonomousTeam('Resume completed stage', members)).toBe(true)
+    await settle(room, 'Resume completed stage')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(['ops', 'research'])
+    expect(room.chat.$groupChats.get()['Resume completed stage'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 2
+    })
+  })
+
   it('recovers a harvested reply from a persisted working handoff', async () => {
     const room = await loadRoom({
       turn: ({ profile }) => profile === 'research'
