@@ -1,0 +1,75 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { GroupAutonomousTeamStatus } from './group-autonomous-team-status'
+
+const candidates = [
+  { key: 'builder', label: 'Builder' },
+  { key: 'ops', label: 'Operations' },
+  { key: 'reviewer', label: 'Reviewer' },
+  { key: 'writer', label: 'Writer' }
+]
+
+afterEach(() => {
+  cleanup()
+})
+
+describe('Autonomous Team assignment panel', () => {
+  it('assigns three distinct agents to the ordered team roles', () => {
+    const onConfigure = vi.fn()
+    render(
+      <GroupAutonomousTeamStatus
+        candidates={candidates}
+        onConfigure={onConfigure}
+        onDisable={vi.fn()}
+      />
+    )
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Developer' }), { target: { value: 'writer' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tester' }), { target: { value: 'ops' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Reviewer' }), { target: { value: 'reviewer' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enable team' }))
+
+    expect(onConfigure).toHaveBeenCalledWith('writer', 'ops', 'reviewer')
+  })
+
+  it('prevents assigning the same agent to multiple roles', () => {
+    const onConfigure = vi.fn()
+    render(
+      <GroupAutonomousTeamStatus
+        candidates={candidates}
+        onConfigure={onConfigure}
+        onDisable={vi.fn()}
+      />
+    )
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tester' }), { target: { value: 'builder' } })
+
+    expect(screen.getByRole('button', { name: 'Enable team' })).toBeDisabled()
+    expect(onConfigure).not.toHaveBeenCalled()
+  })
+
+  it('shows the active team state and allows disabling it', () => {
+    const onDisable = vi.fn()
+    render(
+      <GroupAutonomousTeamStatus
+        candidates={candidates}
+        onConfigure={vi.fn()}
+        onDisable={onDisable}
+        team={{
+          developer: 'builder',
+          tester: 'ops',
+          reviewer: 'reviewer',
+          enabled: true,
+          iteration: 4,
+          status: 'running'
+        }}
+      />
+    )
+
+    expect(screen.getByText('Running')).toBeTruthy()
+    expect(screen.getByText('Iteration 4')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
+    expect(onDisable).toHaveBeenCalledOnce()
+  })
+})
