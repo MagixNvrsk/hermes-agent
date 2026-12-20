@@ -687,9 +687,16 @@ async function runAutonomousTeamLoop(
   // Fresh/manual retries (no active role) begin a new iteration as before.
   const resumingActiveIteration = team.status === 'running' && team.lastThread === context.thread && Boolean(team.activeRole)
   let iteration = Math.max(1, Number(team.iteration || 0) + (resumingActiveIteration ? 0 : 1))
-  const lastMemberReply = (member: GroupMember) => {
+  const lastMemberReply = (member: GroupMember, role: 'tester' | 'reviewer') => {
+    // A previous iteration's PASS/APPROVED marker must never satisfy the
+    // current iteration. Use the durable handoff start as the reply boundary;
+    // if the handoff is missing, fail closed instead of reusing old evidence.
+    const handoff = [...(($groupChats.get()[context.group] || {}).autonomousTeam?.handoffs || [])].reverse().find(
+      entry => entry.role === role && entry.iteration === iteration && entry.member === groupMemberKey(member) && entry.status === 'completed'
+    )
+    if (!handoff) return ''
     const log = (($groupChats.get()[context.group] || {}).log || []).filter(
-      (entry: GroupMessage) => groupThreadOf(entry) === context.thread
+      (entry: GroupMessage) => groupThreadOf(entry) === context.thread && Number(entry.at || 0) >= Number(handoff.startedAt || Number.MAX_SAFE_INTEGER)
     )
     return [...log].reverse().find(entry => entry.from.kind === 'member' && isGroupChatSelf(entry.from, member))?.text || ''
   }
@@ -874,8 +881,8 @@ async function runAutonomousTeamLoop(
       finishHandoff('completed')
     }
 
-    const testerReport = lastMemberReply(tester)
-    const reviewerReport = lastMemberReply(reviewer)
+    const testerReport = lastMemberReply(tester, 'tester')
+    const reviewerReport = lastMemberReply(reviewer, 'reviewer')
     const testsPassed = /\[TEAM:\s*TESTS_PASS\]\s*$/i.test(testerReport.trim())
     const approved = /\[TEAM:\s*APPROVED\]\s*$/i.test(reviewerReport.trim())
 
