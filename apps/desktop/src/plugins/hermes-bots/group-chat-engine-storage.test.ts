@@ -80,7 +80,16 @@ describe('the durable room record reaches plugin storage', () => {
       reviewer: 'gamma',
       iteration: 4,
       status: 'running' as const,
-      lastThread: 'thread-1'
+      activeRole: 'tester' as const,
+      lastThread: 'thread-1',
+      handoffs: [{
+        role: 'developer' as const,
+        member: 'alpha',
+        iteration: 4,
+        startedAt: 100,
+        finishedAt: 150,
+        status: 'completed' as const
+      }]
     }
 
     room.chat.updateGroupChat('Team', state => ({ ...state, autonomousTeam }), { sync: false })
