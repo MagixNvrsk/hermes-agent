@@ -75,6 +75,7 @@ import {
 } from './group-activity'
 import type { GroupActivityEntry } from './group-activity'
 import { filesToGroupAttachments, pickGroupAttachments } from './group-attachments'
+import { GroupAutonomousTeamStatus } from './group-autonomous-team-status'
 import {
   $groupChats,
   $groupChatWorkspace,
@@ -92,7 +93,6 @@ import type { GroupChatRoom } from './group-chat'
 import { LegacyRoomTitle, LegacyWorkingRow } from './group-chat-legacy-parts'
 import { focusComposerEnd, GroupClarifyCard, GroupImageControls, GroupMentionInput } from './group-chat-parts'
 import type { GroupRoomPrompt } from './group-chat-parts'
-import { GroupAutonomousTeamStatus } from './group-autonomous-team-status'
 import { GroupMemberPicker } from './group-chat-view-members'
 import { compressGroupMemberHistory } from './group-compress'
 import { gatewayGroupEngine, type GatewayGroupEngine } from './group-engine'
