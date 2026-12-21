@@ -281,10 +281,39 @@ try {
                     if ($Package) { $buildArgs += "-Package" }
                     if (-not $installNeeded) { $buildArgs += "-SkipInstall" }
                     $shell = (Get-Process -Id $PID).Path
-                    $process = Start-Process -FilePath $shell -ArgumentList $buildArgs -Wait -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
-                    # Write-Host output is already represented by stage/live-log entries.
-                    # Append only the child PowerShell error stream to avoid duplicating
-                    # every streamed native command line in the final run log.
+                    $process = Start-Process -FilePath $shell -ArgumentList $buildArgs -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+                    # Tail the child's live log while monitoring its exit status. The
+                    # build process appends each output line as it arrives, so neither
+                    # the UI nor the report waits for process completion to see output.
+                    $logStream = $null
+                    $logReader = $null
+                    try {
+                        while ($true) {
+                            $process.Refresh()
+                            if (-not $logReader -and (Test-Path -LiteralPath $runLog)) {
+                                $logStream = [System.IO.File]::Open($runLog, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+                                $logReader = New-Object System.IO.StreamReader($logStream)
+                            }
+                            if ($logReader) {
+                                while ($null -ne ($liveLine = $logReader.ReadLine())) {
+                                    Write-Host $liveLine
+                                }
+                            }
+                            if ($process.HasExited) { break }
+                            Start-Sleep -Milliseconds 500
+                        }
+                        if ($logReader) {
+                            while ($null -ne ($liveLine = $logReader.ReadLine())) {
+                                Write-Host $liveLine
+                            }
+                        }
+                        $process.WaitForExit()
+                    } finally {
+                        if ($logReader) { $logReader.Dispose() }
+                        elseif ($logStream) { $logStream.Dispose() }
+                    }
+                    # Append only the child PowerShell error stream to the separate
+                    # errors file; native stderr is already redirected there live.
                     if (Test-Path -LiteralPath $stderrPath) {
                         $capturedErrors = @(Get-Content -LiteralPath $stderrPath)
                         if ($capturedErrors.Count -gt 0) {
