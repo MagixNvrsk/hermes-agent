@@ -185,7 +185,8 @@ try {
         $nodeVersion = (& node --version 2>&1)
         if ($LASTEXITCODE -ne 0) { throw "Node.js is unavailable after environment activation: $nodeVersion" }
         $nodeVersion = "$nodeVersion".Trim()
-        if ([version]$nodeVersion.TrimStart("v") -lt [version]"26.0") {
+        $parsedNodeVersion = [version]($nodeVersion -replace '^v', '')
+        if ($parsedNodeVersion.Major -lt 26) {
             throw "Hermes requires Node.js >=26; activated version is $nodeVersion."
         }
         $lock = Get-Content -LiteralPath (Join-Path $repoRoot "pm\lock.json") -Raw | ConvertFrom-Json
@@ -249,7 +250,7 @@ try {
     } catch {
         Add-Content -LiteralPath $LiveLogPath -Value ("Build failed while recording status: " + $_.Exception.Message) -Encoding UTF8
     }
-    Write-Error $failureMessage
+    Write-Error $failureMessage -ErrorAction Continue
     Write-Host "Build failed. Live log: $LiveLogPath; transcript: $transcriptPath" -ForegroundColor Red
     exit 1
 } finally {
