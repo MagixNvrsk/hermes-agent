@@ -154,6 +154,15 @@ commits are generated artifacts in an isolated temporary worktree, the watcher
 disables Lefthook only for the report-branch push; normal source-branch checks
 and `local-build.ps1 -Push` behavior remain unchanged.
 
+A report is **not** marked as published merely because the local `git push`
+command returned success. After every publication attempt (including when the
+files already exist), the watcher fetches `build-reports` from GitHub and
+compares the remote blob IDs for both `build-report.md` and `build.log` with
+the local report commit. Only after both files match does it clear
+`pendingReport` and print the “verified on GitHub” success message. If the
+fetch or either comparison fails, the report remains pending and is retried
+during the next polling cycle.
+
 The report includes the detected and built commit SHAs, result, exit code,
 timestamp, and machine name. The full captured build output is stored alongside
 it. Watcher logs and working state remain under `.build/local-build/`.
