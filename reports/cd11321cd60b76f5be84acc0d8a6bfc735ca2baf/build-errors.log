@@ -1,6 +1,51 @@
-﻿[2026-12-21 10:21:28] Already on 'feature/autonomous-team-mode'
-C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1 : Already on 'feature/autonomous-team-mode'
+﻿pnpm.exe : $ pnpm run typecheck && pnpm run lint
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:144 знак:9
++         & $Command @Arguments 2>> $ErrorLogPath | ForEach-Object {
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ pnpm run typecheck && pnpm run lint:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+$ node scripts/typecheck.mjs
+$ node ../../scripts/ci/oxlint-check.mjs src/ electron/ e2e/
+src/plugins/hermes-bots/group-rounds.ts:672:32 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:701:19 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:770:50 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:780:36 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:798:36 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:838:31 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:893:36 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:927:30 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:978:33 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:1182:99 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:1199:41 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.ts:1278:61 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.test.ts:1671:36 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.test.ts:1672:32 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.test.ts:1673:37 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.test.ts:1720:36 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.test.ts:1721:32 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.test.ts:1757:36 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.test.ts:1811:36 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.test.ts:1812:32 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-rounds.test.ts:1813:37 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-chat-view.tsx:829:18 error [eslint(curly)] Expected { after 'if' condition.
+src/plugins/hermes-bots/group-chat-view.tsx:1246:11 error [perfectionist(sort-jsx-props)] Expected "locked" to come bef
+ore "onDisable".
+src/plugins/hermes-bots/group-chat-view.tsx:100:1 error [perfectionist(sort-imports)] Expected "./group-autonomous-team
+-status" to come before "./group-hold-status".
+src/plugins/hermes-bots/group-autonomous-team-status.tsx:61:9 error [perfectionist(sort-jsx-props)] Expected "className
+" to come before "disabled".
+src/plugins/hermes-bots/group-autonomous-team-status.tsx:92:81 error [perfectionist(sort-jsx-props)] Expected "aria-lab
+el" to come before "className".
+src/plugins/hermes-bots/group-autonomous-team-status.test.tsx:60:9 error [perfectionist(sort-jsx-props)] Expected "lock
+ed" to come before "onDisable".
+[ELIFECYCLE] Command failed with exit code 1.
+[ELIFECYCLE] Command failed with exit code 1.
+[2026-12-21 10:23:55] Command failed with exit code 1: pnpm --dir apps/desktop run check:lint
+cpython-3.14-windows-x86_64-none is already installed
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1 : Command failed with exit code 1: pnpm --dir ap
+ps/desktop run check:lint
     + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
     + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,local-build.ps1
  
-Child PowerShell exited with code 0, but its final build status was not a completed SUCCESS (status='FAILED', stage='Git synchronization').
+Child PowerShell exited with code 0, but its final build status was not a completed SUCCESS (status='FAILED', stage='Desktop typecheck and lint').
