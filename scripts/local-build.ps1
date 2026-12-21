@@ -68,7 +68,7 @@ try {
             if ($LASTEXITCODE -ne 0 -or -not $counts) {
                 throw "Could not compare local branch '$Branch' with 'origin/$Branch'."
             }
-            $parts = $counts.Trim() -split '\\s+'
+            $parts = $counts.Trim() -split '\s+'
             if ($parts.Count -ne 2) { throw "Unexpected Git comparison result: '$counts'." }
             $ahead = [int]$parts[0]
             $behind = [int]$parts[1]
