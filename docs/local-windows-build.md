@@ -53,14 +53,15 @@ The default flow is deliberately conservative:
 5. Activates the pinned Hermes toolchain and verifies Node.js is at least 26
    and pnpm exactly matches `pm/lock.json`.
 6. Runs `pnpm install --frozen-lockfile` unless `-SkipInstall` is supplied.
-7. Runs the Desktop package's canonical quality checks in separate logged
-   stages: typecheck + lint, UI tests, Electron platform tests, and the full
-   packaged-Desktop test suite (`test:desktop:all`). `-SkipTests` skips all
-   four stages.
+7. Runs the Desktop source quality checks in separate logged stages:
+   typecheck + lint, UI tests, and Electron platform tests. The packaged-app
+   acceptance test is kept out of the default path because on Windows it
+   creates an MSIX package. `-SkipTests` skips all three source-check stages.
 8. Runs the Desktop production build and verifies that the expected renderer,
    Electron main, and preload outputs exist.
-9. With `-Package`, runs the Windows MSIX packaging command and verifies that
-   an `.msix` file was produced.
+9. With `-Package`, runs the Windows MSIX packaging command, verifies that an
+   `.msix` file was produced, then runs `test:desktop:all` against that
+   already-built package (without rebuilding it).
 10. With `-Push`, pushes the current branch only after all requested checks and
     builds succeed. It does not create commits or upload build artifacts.
 
