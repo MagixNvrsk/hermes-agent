@@ -66,8 +66,8 @@ The default flow is deliberately conservative:
 
 The build monitor maintains three live artifacts under `.build/local-build/`:
 
-- `current-build.json`: current stage, status, commit SHA, stage history and
-  elapsed time for the active stage.
+- `current-build.json`: current stage, status, commit SHA, completed stage
+  history, and the start time of the active stage.
 - `runs/build-<run-id>.log`: complete stdout/build log, appended as output
   arrives rather than after the child process exits.
 - `runs/build-<run-id>.errors.log`: stderr and PowerShell error output,
@@ -75,8 +75,9 @@ The build monitor maintains three live artifacts under `.build/local-build/`:
 
 PowerShell's transcript is kept separately under `logs/`. The standalone
 build script updates `current-build.json` at each stage transition. When
-launched by `watch-build.ps1`, it also updates `watch-state.json` at every
-transition, preserving the watcher's polling state. Stage history records
+launched by `watch-build.ps1`, the watcher also tails the live log in the
+PowerShell window (including stage transitions) and the child updates
+`watch-state.json` at every transition, preserving the watcher's polling state. Stage history records
 start/end timestamps, result and duration in seconds. The final state is
 `SUCCESS` or `FAILED` and includes the log/error-log paths.
 
