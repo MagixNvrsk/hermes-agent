@@ -55,7 +55,14 @@ function Get-RemoteHead {
 function Read-State {
     if (-not (Test-Path $statePath)) { return @{ lastAttemptedSha = ""; lastSuccessfulSha = "" } }
     try {
-        $state = Get-Content -Raw -Path $statePath | ConvertFrom-Json -AsHashtable
+        # ConvertFrom-Json -AsHashtable is unavailable in Windows PowerShell 5.1.
+        # Build a top-level hashtable explicitly; nested pendingReport properties
+        # can remain PSCustomObjects because they are only read, not keyed.
+        $parsedState = Get-Content -Raw -Path $statePath | ConvertFrom-Json
+        $state = @{}
+        foreach ($property in $parsedState.PSObject.Properties) {
+            $state[$property.Name] = $property.Value
+        }
         if (-not $state.ContainsKey("lastAttemptedSha")) { $state.lastAttemptedSha = "" }
         if (-not $state.ContainsKey("lastSuccessfulSha")) { $state.lastSuccessfulSha = "" }
         return $state
