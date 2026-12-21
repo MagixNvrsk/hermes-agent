@@ -8,6 +8,7 @@ param(
     [switch]$RunImmediately
 )
 $ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $false
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $buildScript = Join-Path $PSScriptRoot "local-build.ps1"
 $stateDir = Join-Path $repoRoot ".build\local-build"
