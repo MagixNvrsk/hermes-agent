@@ -183,13 +183,10 @@ try {
                 } elseif (($firstCheck -and $RunImmediately) -or $remoteSha -ne $state.lastAttemptedSha) {
                     Write-Status "New revision detected: $remoteSha" Cyan
                     Invoke-Git @("fetch", "origin", $Branch) | Out-Null
-                    # Decide whether this revision changes the Desktop product. Compare
-                    # against the last attempted revision (not the last successful one):
-                    # a failed build must not be repeated for docs/tooling-only commits,
-                    # while a later product change must still trigger a fresh attempt.
+                    # Compare with the last attempted revision. A failed product
+                    # build must not be repeated for documentation/tooling-only commits.
                     $shouldBuild = $true
                     $forceBuild = ($firstCheck -and $RunImmediately)
-                    $changedFiles = @()
                     if (-not $forceBuild -and $state.lastAttemptedSha -and $state.lastAttemptedSha -ne $remoteSha) {
                         try {
                             $changedFiles = @(Invoke-Git @("diff", "--name-only", "$($state.lastAttemptedSha)..$remoteSha"))
@@ -198,6 +195,7 @@ try {
                                 -not (
                                     $path -match '^(docs|scripts|\.github)/' -or
                                     $path -match '^(AGENT|AGENTS|README|CONTRIBUTING|CHANGELOG)(\.[^/]*)?
+                    if ($state.lastSuccessfulSha -and $state.lastSuccessfulSha -ne $remoteSha) {
                         try {
                             $changedFiles = @(Invoke-Git @("diff", "--name-only", "$($state.lastSuccessfulSha)..$remoteSha"))
                             $dependencyFiles = @($changedFiles | Where-Object { [regex]::IsMatch($_, '(^|/)(package[.]json|pnpm-lock[.]yaml|pnpm-workspace[.]yaml|[.]npmrc)$') -or $_ -eq "activate.ps1" })
