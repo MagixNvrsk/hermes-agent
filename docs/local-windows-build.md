@@ -78,3 +78,51 @@ appropriate signing credentials and release process.
 - The script is a Windows PowerShell helper. macOS/Linux can use the existing
   `just desktop-build` and `pnpm --dir apps/desktop run dist:<platform>`
   commands from the repository's documented development environment.
+
+## Continuous watch mode
+
+For an always-on local build agent, start the watcher once from the repository
+root in PowerShell 7:
+
+```powershell
+.\scripts\watch-build.ps1
+```
+
+The watcher remains in the foreground until Ctrl+C. Every 30 seconds it runs
+`git ls-remote --heads origin refs/heads/feature/autonomous-team-mode`.
+This asks Git for only the remote branch tip SHA; it does not fetch repository
+objects or inspect the working tree. When the SHA changes, the watcher invokes
+`local-build.ps1`, which performs the safe fetch/fast-forward sync, dependency
+installation, checks, and Desktop build.
+
+Options:
+
+```powershell
+# Watch another branch and poll every 15 seconds.
+.\scripts\watch-build.ps1 -Branch feature/autonomous-team-mode -PollSeconds 15
+
+# Also create the Windows MSIX package for each detected revision.
+.\scripts\watch-build.ps1 -Package
+
+# Force a build on startup, even if the current SHA was already processed.
+.\scripts\watch-build.ps1 -RunImmediately
+```
+
+Each detected revision is attempted once. The watcher stores its state under
+`.build/local-build/watch-state.json`; this directory is local and ignored by
+Git. A failed build does not stop monitoring, and a later source commit triggers
+another build. If the branch advances while a build is running, the next poll
+detects the newer SHA.
+
+Reports are committed and pushed to the separate `build-reports` branch, under
+`reports/<built-commit-sha>/build-report.md` and `build.log`. This branch is
+never watched, so publishing a report cannot trigger another build. The watcher
+creates the reports branch on first use. Git must already have working
+`origin` authentication and permission to push both branches.
+
+The report includes the detected and built commit SHAs, result, exit code,
+timestamp, and machine name. The full captured build output is stored alongside
+it. Watcher logs and working state remain under `.build/local-build/`.
+
+The watcher does not run as a Windows service and does not start automatically
+after reboot; keep its PowerShell window open while you want continuous builds.
