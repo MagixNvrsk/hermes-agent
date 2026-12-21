@@ -1,0 +1,164 @@
+[CmdletBinding()]
+param(
+    [string]$Branch = "feature/autonomous-team-mode",
+    [ValidateRange(5, 3600)]
+    [int]$PollSeconds = 30,
+    [string]$ReportsBranch = "build-reports",
+    [switch]$Package,
+    [switch]$RunImmediately
+)
+$ErrorActionPreference = "Stop"
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$buildScript = Join-Path $PSScriptRoot "local-build.ps1"
+$stateDir = Join-Path $repoRoot ".build\local-build"
+$logsDir = Join-Path $stateDir "watch-logs"
+$runsDir = Join-Path $stateDir "runs"
+$statePath = Join-Path $stateDir "watch-state.json"
+$reportWorktree = Join-Path $stateDir "reports-worktree"
+$watchLog = Join-Path $logsDir ("watch-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
+New-Item -ItemType Directory -Force -Path $logsDir, $runsDir | Out-Null
+Start-Transcript -Path $watchLog -Force | Out-Null
+
+function Write-Status {
+    param([string]$Message, [ConsoleColor]$Color = [ConsoleColor]::Gray)
+    Write-Host ("[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Message) -ForegroundColor $Color
+}
+function Invoke-Git {
+    param([string[]]$Arguments, [switch]$AllowFailure)
+    $output = & git @Arguments 2>&1
+    $code = $LASTEXITCODE
+    if ($code -ne 0 -and -not $AllowFailure) {
+        throw "git $($Arguments -join ' ') failed ($code): $($output -join [Environment]::NewLine)"
+    }
+    return ,@($output)
+}
+function Get-RemoteHead {
+    $lines = Invoke-Git @("ls-remote", "--heads", "origin", "refs/heads/$Branch")
+    if ($lines.Count -eq 0 -or -not "$($lines[0])".Trim()) { return $null }
+    $fields = "$($lines[0])".Trim() -split '\s+'
+    if ($fields.Count -lt 2 -or $fields[1] -ne "refs/heads/$Branch") {
+        throw "Unexpected git ls-remote response for '$Branch'."
+    }
+    return $fields[0]
+}
+function Read-State {
+    if (-not (Test-Path $statePath)) { return @{ lastAttemptedSha = ""; lastSuccessfulSha = "" } }
+    try {
+        $state = Get-Content -Raw -Path $statePath | ConvertFrom-Json -AsHashtable
+        if (-not $state.ContainsKey("lastAttemptedSha")) { $state.lastAttemptedSha = "" }
+        if (-not $state.ContainsKey("lastSuccessfulSha")) { $state.lastSuccessfulSha = "" }
+        return $state
+    } catch {
+        throw "Watch state file is invalid: $statePath. Move it aside to start fresh. $($_.Exception.Message)"
+    }
+}
+function Save-State {
+    param($State)
+    $State | ConvertTo-Json -Depth 5 | Set-Content -Path $statePath -Encoding utf8
+}
+function Publish-Report {
+    param([string]$Sha, [string]$ReportPath, [string]$LogPath)
+    if (Test-Path $reportWorktree) {
+        Invoke-Git @("worktree", "remove", "--force", $reportWorktree) | Out-Null
+    }
+    Invoke-Git @("fetch", "origin", $ReportsBranch) -AllowFailure | Out-Null
+    $remoteReportRef = "refs/remotes/origin/$ReportsBranch"
+    $hasRemoteReports = (Invoke-Git @("show-ref", "--verify", "--quiet", $remoteReportRef) -AllowFailure).Count -eq 0
+    if ($hasRemoteReports) {
+        Invoke-Git @("worktree", "add", $reportWorktree, $ReportsBranch) | Out-Null
+        Push-Location $reportWorktree
+    } else {
+        Invoke-Git @("worktree", "add", "-b", $ReportsBranch, $reportWorktree, "HEAD") | Out-Null
+        Push-Location $reportWorktree
+    }
+    try {
+        $destination = Join-Path $reportWorktree "reports\$Sha"
+        New-Item -ItemType Directory -Force -Path $destination | Out-Null
+        Copy-Item -Force $ReportPath (Join-Path $destination "build-report.md")
+        Copy-Item -Force $LogPath (Join-Path $destination "build.log")
+        Invoke-Git @("add", "reports/$Sha/build-report.md", "reports/$Sha/build.log") | Out-Null
+        $changes = Invoke-Git @("status", "--porcelain")
+        if ($changes.Count -gt 0) {
+            Invoke-Git @("config", "user.name", "Hermes Local Build Agent") | Out-Null
+            Invoke-Git @("config", "user.email", "hermes-local-build@users.noreply.github.com") | Out-Null
+            Invoke-Git @("commit", "-m", "Build report for $Sha") | Out-Null
+            Invoke-Git @("push", "-u", "origin", $ReportsBranch) | Out-Null
+        }
+    } finally {
+        Pop-Location
+        Invoke-Git @("worktree", "remove", "--force", $reportWorktree) -AllowFailure | Out-Null
+    }
+}
+try {
+    Push-Location $repoRoot
+    try {
+        $root = (Invoke-Git @("rev-parse", "--show-toplevel"))[0].ToString().Trim()
+        if (-not (Resolve-Path $root).Path.Equals($repoRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "Unexpected Git worktree root: $root"
+        }
+        if (-not (Test-Path $buildScript)) { throw "Build script not found: $buildScript" }
+        $state = Read-State
+        Write-Status "Watching origin/$Branch every $PollSeconds seconds. Reports branch: $ReportsBranch." Cyan
+        Write-Status "Press Ctrl+C to stop the watcher."
+        $firstCheck = $true
+        while ($true) {
+            try {
+                $remoteSha = Get-RemoteHead
+                if (-not $remoteSha) {
+                    Write-Status "Remote branch origin/$Branch was not found; retrying." Yellow
+                } elseif (($firstCheck -and $RunImmediately) -or $remoteSha -ne $state.lastAttemptedSha) {
+                    Write-Status "New revision detected: $remoteSha" Cyan
+                    $runStamp = Get-Date -Format "yyyyMMdd-HHmmss"
+                    $runLog = Join-Path $runsDir ("watch-build-$runStamp-$($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))).log")
+                    $reportPath = Join-Path $runsDir ("watch-report-$runStamp.md")
+                    $buildArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $buildScript, "-Branch", $Branch)
+                    if ($Package) { $buildArgs += "-Package" }
+                    $shell = (Get-Process -Id $PID).Path
+                    $process = Start-Process -FilePath $shell -ArgumentList $buildArgs -Wait -PassThru -RedirectStandardOutput $runLog -RedirectStandardError ($runLog + ".stderr")
+                    if (Test-Path ($runLog + ".stderr")) {
+                        Get-Content -Raw ($runLog + ".stderr") | Add-Content -Path $runLog
+                        Remove-Item ($runLog + ".stderr") -Force
+                    }
+                    $builtSha = (Invoke-Git @("rev-parse", "HEAD"))[0].ToString().Trim()
+                    $status = if ($process.ExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
+                    $now = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
+                    $report = @"
+# Hermes local build report
+
+- Result: **$status**
+- Branch: $Branch
+- Detected remote SHA: $remoteSha
+- Built local SHA: $builtSha
+- Build finished: $now
+- Exit code: $($process.ExitCode)
+- Machine: $env:COMPUTERNAME
+- Package requested: $([bool]$Package)
+
+## Build output
+
+Full log: build.log
+"@
+                    Set-Content -Path $reportPath -Value $report -Encoding utf8
+                    $state.lastAttemptedSha = $builtSha
+                    if ($process.ExitCode -eq 0) { $state.lastSuccessfulSha = $builtSha }
+                    $state.lastRunAt = $now
+                    $state.lastExitCode = $process.ExitCode
+                    Save-State $state
+                    try {
+                        Publish-Report -Sha $builtSha -ReportPath $reportPath -LogPath $runLog
+                        $color = if ($process.ExitCode -eq 0) { [ConsoleColor]::Green } else { [ConsoleColor]::Red }
+                        Write-Status "Build $status. Report published to $ReportsBranch/reports/$builtSha/." $color
+                    } catch {
+                        Write-Status "Build $status, but report publication failed: $($_.Exception.Message)" Red
+                    }
+                } else {
+                    Write-Status "No source changes ($($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))))."
+                }
+            } catch {
+                Write-Status "Polling/build error: $($_.Exception.Message)" Red
+            }
+            $firstCheck = $false
+            Start-Sleep -Seconds $PollSeconds
+        }
+    } finally { Pop-Location }
+} finally { Stop-Transcript | Out-Null }
