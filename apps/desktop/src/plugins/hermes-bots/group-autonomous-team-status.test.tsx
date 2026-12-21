@@ -45,7 +45,7 @@ describe('Autonomous Team assignment panel', () => {
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Tester' }), { target: { value: 'builder' } })
 
-    expect(screen.getByRole('button', { name: 'Enable team' })).toBeDisabled()
+    expect((screen.getByRole('button', { name: 'Enable team' }) as HTMLButtonElement).disabled).toBe(true)
     expect(onConfigure).not.toHaveBeenCalled()
   })
 
@@ -70,8 +70,8 @@ describe('Autonomous Team assignment panel', () => {
       />
     )
 
-    expect(screen.getByRole('combobox', { name: 'Developer' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Update team' })).toBeDisabled()
+    expect((screen.getByRole('combobox', { name: 'Developer' }) as HTMLSelectElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Update team' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
     expect(onDisable).toHaveBeenCalledOnce()
     expect(onConfigure).not.toHaveBeenCalled()
