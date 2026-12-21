@@ -213,8 +213,6 @@ try {
             Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "test:ui")
             Set-BuildStage -Stage "Desktop Electron platform tests" -Detail "pnpm --dir apps/desktop run test:desktop:platforms"
             Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "test:desktop:platforms")
-            Set-BuildStage -Stage "Packaged Desktop tests" -Detail "pnpm --dir apps/desktop run test:desktop:all"
-            Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "test:desktop:all")
         } else {
             Write-BuildLog "All tests, typecheck, and lint skipped by request."
         }
@@ -228,6 +226,21 @@ try {
             Set-BuildStage -Stage "Windows packaging" -Detail "Creating and verifying the Windows MSIX package"
             Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "dist:win")
             Assert-WindowsPackageOutput
+
+            # The packaged acceptance command would rebuild MSIX unless told to reuse
+            # the package just produced above. Keep this environment override scoped.
+            $previousSkipBuild = $env:HERMES_DESKTOP_SKIP_BUILD
+            try {
+                $env:HERMES_DESKTOP_SKIP_BUILD = "1"
+                Set-BuildStage -Stage "Packaged Desktop validation" -Detail "Validating the generated Windows package and unpacked app"
+                Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "test:desktop:all")
+            } finally {
+                if ($null -eq $previousSkipBuild) {
+                    Remove-Item Env:HERMES_DESKTOP_SKIP_BUILD -ErrorAction SilentlyContinue
+                } else {
+                    $env:HERMES_DESKTOP_SKIP_BUILD = $previousSkipBuild
+                }
+            }
         }
 
         if ($Push) {
