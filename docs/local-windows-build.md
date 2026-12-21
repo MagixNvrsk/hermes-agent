@@ -57,8 +57,21 @@ The default flow is deliberately conservative:
 9. With `-Push`, pushes the current branch only after all requested checks and
    builds succeed. It does not create commits or upload build artifacts.
 
-Logs are written under `.build/local-build/logs/`. Build products remain in
-the repository's existing Desktop build/output locations and are not committed.
+The watcher writes a live, stage-by-stage status snapshot to
+`.build/local-build/current-build.json` and streams command output to the
+run log under `.build/local-build/runs/`. The standalone build transcript is
+also written under `.build/local-build/logs/`. The status file is updated at
+each stage transition and ends with `SUCCESS` or `FAILED`, including the
+current stage, commit SHA, timestamp, and log path. While a build is running,
+inspect it with:
+
+```powershell
+Get-Content .build/local-build/current-build.json
+Get-Content .build/local-build/runs/<current-run>.log -Tail 40 -Wait
+```
+
+Build products remain in the repository's existing Desktop build/output
+locations and are not committed.
 
 ## What this builds
 
@@ -124,8 +137,9 @@ Options:
 ```
 
 Each detected revision is attempted once. The watcher stores its state under
-`.build/local-build/watch-state.json`; this directory is local and ignored by
-Git. A failed build does not stop monitoring, and a later source commit triggers
+`.build/local-build/watch-state.json`; the live stage snapshot is
+`.build/local-build/current-build.json`. This directory is local and ignored
+by Git. A failed build does not stop monitoring, and a later source commit triggers
 another build. If the branch advances while a build is running, the next poll
 detects the newer SHA.
 
