@@ -49,34 +49,33 @@ The default flow is deliberately conservative:
 3. Refuses to switch or update when the worktree has uncommitted changes.
    If local and remote have diverged, stops and asks for manual resolution;
    it never resets, rebases, force-pushes, or overwrites local commits.
-4. Activates the repository-pinned Hermes development environment.
-5. Activates the pinned Hermes toolchain and verifies Node.js is at least 26
-   and pnpm exactly matches `pm/lock.json`.
-6. Runs `pnpm install --frozen-lockfile` unless `-SkipInstall` is supplied.
-7. Runs the Desktop source quality checks in separate logged stages:
+4. Activates the repository-pinned Hermes development environment and verifies
+   Node.js is at least 26 and pnpm exactly matches `pm/lock.json`.
+5. Runs `pnpm install --frozen-lockfile` unless `-SkipInstall` is supplied.
+6. Runs the Desktop source quality checks in separate logged stages:
    typecheck + lint, UI tests, and Electron platform tests. The packaged-app
    acceptance test is kept out of the default path because on Windows it
    creates an MSIX package. `-SkipTests` skips all three source-check stages.
-8. Runs the Desktop production build and verifies that the expected renderer,
+7. Runs the Desktop production build and verifies that the expected renderer,
    Electron main, and preload outputs exist.
-9. With `-Package`, runs the Windows MSIX packaging command, verifies that an
+8. With `-Package`, runs the Windows MSIX packaging command, verifies that an
    `.msix` file was produced, then runs `test:desktop:all` against that
    already-built package (without rebuilding it).
-10. With `-Push`, pushes the current branch only after all requested checks and
-    builds succeed. It does not create commits or upload build artifacts.
+9. With `-Push`, pushes the current branch only after all requested checks and
+   builds succeed. It does not create commits or upload build artifacts.
 
 The script writes a live, stage-by-stage status snapshot to
 `.build/local-build/current-build.json` and streams command output to a
 dedicated run log under `.build/local-build/runs/`. PowerShell's transcript
 is kept separately under `.build/local-build/logs/` so output is not duplicated
-when the script is run directly. Both paths are included in the status snapshot. The status file is updated at
-each stage transition and ends with `SUCCESS` or `FAILED`, including the
-current stage, commit SHA, exit code, timestamps, live-log path, and transcript path. While a build is running,
-inspect it with:
+when the script is run directly. Both paths are included in the status snapshot.
+The status file is updated at each stage transition and ends with `SUCCESS`
+or `FAILED`, including the current stage, commit SHA, exit code, timestamps,
+live-log path, and transcript path. While a build is running, inspect it with:
 
 ```powershell
 Get-Content .build/local-build/current-build.json
-$runLog = Get-ChildItem .build/local-build/runs/watch-build-*.log |
+$runLog = Get-ChildItem .build/local-build/runs/build-*.log |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 Get-Content $runLog.FullName -Tail 40 -Wait
 ```
