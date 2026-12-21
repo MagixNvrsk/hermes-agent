@@ -1,0 +1,474 @@
+﻿[2026-12-21 18:39:35] Watcher starting local-build.ps1 for e66ca433ea4c7e7e112e58ea7f1db0f2fd9d3394
+[2026-12-21 18:39:36] [RUNNING] Git synchronization - Checking feature/autonomous-team-mode and fetching GitHub changes
+[2026-12-21 18:39:36] > git fetch --prune origin
+[2026-12-21 18:39:37] Already on 'feature/autonomous-team-mode'; skipping git switch.
+[2026-12-21 18:39:38] GitHub has 2 new commit(s); fast-forwarding local branch.
+[2026-12-21 18:39:38] > git merge --ff-only origin/feature/autonomous-team-mode
+Updating 7b2e62f6d6..e66ca433ea
+Fast-forward
+ apps/desktop/package.json                                          | 2 +-
+ apps/desktop/src/app/settings/config-settings-voice-owned.test.tsx | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+[2026-12-21 18:39:38] [RUNNING] Environment setup - Activating the repository-pinned Hermes toolchain
+[2026-12-21 18:39:56] Toolchain verified: Node v26.15.1; pnpm 12.15.0; commit e66ca433ea4c7e7e112e58ea7f1db0f2fd9d3394.
+[2026-12-21 18:39:56] [RUNNING] Dependency installation - pnpm install --frozen-lockfile
+[2026-12-21 18:39:56] > pnpm install --frozen-lockfile
+Scope: all 8 workspace projects
+. preinstall$ node -e "const ua=(process.env.npm_config_user_agent||'').split(' ')[0];let pin,why;try{pin=require('./pm/lock.json').packages.pnpm.version}catch(e){why=e.code||e.message}if(typeof pin==='string'&&ua==='pnpm/'+pin)process.exit(0);console.error(typeof pin==='string'?'This repository installs with pnpm '+pin+' (pm/lock.json), found '+(ua||'no user agent')+': source ./activate (PowerShell: . ./activate.ps1) provides it, then run pnpm install --frozen-lockfile':'pm/lock.json pins no pnpm'+(why?' ('+why+')':'')+': restore it from git');process.exit(1)"
+. preinstall: Done
+✓ Lockfile passes supply-chain policies (verified 10h ago)
+Lockfile is up to date, resolution step is skipped
+Done in 415ms using pnpm v12.15.0
+[2026-12-21 18:39:57] [RUNNING] Desktop typecheck and lint - Canonical Desktop check: check:lint
+[2026-12-21 18:39:57] > pnpm --dir apps/desktop run check:lint
+oxlint: 0 error(s), 0 new warning(s) in diff (HEAD^1..HEAD), 833 pre-existing outside diff
+[2026-12-21 18:40:28] [RUNNING] Desktop UI tests - pnpm --dir apps/desktop run test:ui
+[2026-12-21 18:40:28] > pnpm --dir apps/desktop run test:ui
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mC:/Users/Magix/Documents/Projects/hermes-agent/apps/desktop[39m
+
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/config-settings-voice-owned.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 113677[2mms[22m[39m
+     [33m[2m✓[22m[39m S5: a refused pick with an edit queued behind it never reaches disk [33m 2132[2mms[22m[39m
+     [33m[2m✓[22m[39m S2b: Groq ok, then OpenAI and Mistral refused, with an edit queued, ends on Groq [33m 2111[2mms[22m[39m
+     [33m[2m✓[22m[39m of two accepted picks with an edit between them, the later one stays [33m 1989[2mms[22m[39m
+     [33m[2m✓[22m[39m a config.yaml command provider chosen while a pick is in flight is written after it [33m 1169[2mms[22m[39m
+     [33m[2m✓[22m[39m settings imported while a pick is in flight write their provider after it [33m 1275[2mms[22m[39m
+     [33m[2m✓[22m[39m A: an import without stt leaves the provider on disk [33m 1054[2mms[22m[39m
+     [33m[2m✓[22m[39m B: an import with stt but no provider leaves the provider on disk [33m 1068[2mms[22m[39m
+     [33m[2m✓[22m[39m an import that sets the provider to null unsets it [33m 1093[2mms[22m[39m
+     [33m[2m✓[22m[39m C: an edit built from the page before an accepted pick re-rendered never reverts it [33m 1175[2mms[22m[39m
+     [33m[2m✓[22m[39m an import confirmed after a pick landed (stale confirm) keeps the pick when it names no provider [33m 1301[2mms[22m[39m
+     [33m[2m✓[22m[39m F: an import naming the in-flight pick still lands when that pick is refused [33m 1190[2mms[22m[39m
+     [33m[2m✓[22m[39m turning speech-to-text off on the page refreshes the Automatic label [33m 1044[2mms[22m[39m
+     [33m[2m✓[22m[39m a refused command-provider write says so and leaves the page on disk [33m 1117[2mms[22m[39m
+     [33m[2m✓[22m[39m an import the user cancels changes neither the provider nor anything else [33m 1105[2mms[22m[39m
+     [33m[2m✓[22m[39m over random interleavings of picks, edits, stale edits, re-reads and imports, disk holds the last accepted owned write and the page shows disk [33m 35260[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m   Start at [22m 18:40:30
+[2m   Duration [22m 131.69s[2m (transform 10.72s, setup 2.79s, import 433ms, tests 113.68s, environment 11.47s)[22m
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mC:/Users/Magix/Documents/Projects/hermes-agent/apps/desktop[39m
+
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/create-agent-lazy-profile.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[33m 19623[2mms[22m[39m
+     [33m[2m✓[22m[39m creates 小助手 with an ASCII profile id and retains the display name [33m 917[2mms[22m[39m
+     [33m[2m✓[22m[39m creates test机器人 with an ASCII profile id and retains the display name [33m 590[2mms[22m[39m
+     [33m[2m✓[22m[39m opening Capabilities writes nothing; Create makes the profile, then applies its staged picks and installs [33m 2037[2mms[22m[39m
+     [33m[2m✓[22m[39m creates nothing when a name is typed AFTER the Capabilities tab was opened nameless, and Create uses it [33m 1743[2mms[22m[39m
+     [33m[2m✓[22m[39m honours a remote target at Create: the profile and its installs land on THAT machine [33m 2106[2mms[22m[39m
+     [33m[2m✓[22m[39m lets a remote-target Bot start fresh instead of forcing a clone of the target default [33m 759[2mms[22m[39m
+     [33m[2m✓[22m[39m shares one pending catalog read across doors, so a late reply cannot reset picks made meanwhile [33m 840[2mms[22m[39m
+     [33m[2m✓[22m[39m lists the clone source servers on the staged MCP tab without minting a draft or reading a catalog [33m 723[2mms[22m[39m
+     [33m[2m✓[22m[39m drops them once the create succeeded [33m 535[2mms[22m[39m
+     [33m[2m✓[22m[39m names the machine a remote bot was created on [33m 687[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps them when the create fails [33m 547[2mms[22m[39m
+     [33m[2m✓[22m[39m writes nothing after Capabilities was opened, including after a "Create on" move [33m 3062[2mms[22m[39m
+     [33m[2m✓[22m[39m writes no bot meta for a draft abandoned (unmount) while its configure is pending [33m 889[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the bot, skips the intro, and offers model setup when its provider is not ready [33m 578[2mms[22m[39m
+     [33m[2m✓[22m[39m runs the intro when the provider check passes [33m 477[2mms[22m[39m
+     [33m[2m✓[22m[39m checks a remote bot on its own machine and warns without an editor shortcut [33m 673[2mms[22m[39m
+     [33m[2m✓[22m[39m regression: reset restores the mounted default, not "fresh profile" [33m 823[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/sidebar/simplified-agent-sidebar.test.tsx [2m([22m[2m74 tests[22m[2m)[22m[33m 15893[2mms[22m[39m
+     [33m[2m✓[22m[39m lists an older chat moved out of its project under its agent until it is archived [33m 488[2mms[22m[39m
+     [33m[2m✓[22m[39m focuses session search after reopening and remounting the redesigned sidebar [33m 432[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps search behind the header button: it reveals and focuses the field, and Escape or the button puts it away [33m 348[2mms[22m[39m
+     [33m[2m✓[22m[39m hides only the chosen machine’s agent, preserves its chats in search, and restores it after remount [33m 443[2mms[22m[39m
+     [33m[2m✓[22m[39m pages older chats only inside the expanded agent whose list is truncated (HADESK-268) [33m 369[2mms[22m[39m
+     [33m[2m✓[22m[39m states the folded chats on Show more and pages them in one click once expanded (HADESK-837) [33m 354[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps an unloaded messaging page reachable from the agents that may own it [33m 340[2mms[22m[39m
+     [33m[2m✓[22m[39m retains agent expansion across navigation remounts and hide/show [33m 374[2mms[22m[39m
+     [33m[2m✓[22m[39m pages messaging through the real totals writer without sending composite keys as sources [33m 331[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps collapsed agents closed when a pinned chat owner is selected (HADESK-996) [33m 329[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the reported activity when a matching list row arrives after search [33m 354[2mms[22m[39m
+     [33m[2m✓[22m[39m advances only the same owner and never promotes the search mapper’s fallback clock [33m 449[2mms[22m[39m
+     [33m[2m✓[22m[39m opens a real cross-gateway search-only result with its immutable tab owner [33m 422[2mms[22m[39m
+     [33m[2m✓[22m[39m answers a search with an agent named by it even when the agent has no chats [33m 357[2mms[22m[39m
+     [33m[2m✓[22m[39m withholds actions for a genuine search-only twin and restores the loaded row when search clears [33m 451[2mms[22m[39m
+     [33m[2m✓[22m[39m still withholds actions when a search hit is a genuine same-ID twin on another machine [33m 487[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps an untagged remote-ambient row distinct from an explicit local hit with the same id [33m 383[2mms[22m[39m
+     [33m[2m✓[22m[39m gives an older FTS-only hit its full menu and routes each verb through the serving owner [33m 588[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps a newly pinned search result visible after clearing search, before the list refreshes [33m 540[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps pinned chats in Pinned alone, out of their agent’s rows and cap [33m 352[2mms[22m[39m
+     [33m[2m✓[22m[39m HADESK-439: never renders session skeletons beneath search results while the unarchived pool is empty and loading [33m 321[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/preview-cold-start.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 4353[2mms[22m[39m
+     [33m[2m✓[22m[39m consolidates Engineer DEFAULT_TREE (Files closed) into one right panel with Overview [33m 3796[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/web-access-settings.test.tsx [2m([22m[2m29 tests[22m[2m)[22m[33m 10288[2mms[22m[39m
+     [33m[2m✓[22m[39m waits after Stop until the restarted gateway no longer serves the web app [33m 4584[2mms[22m[39m
+     [33m[2m✓[22m[39m waits after Restart until a turned-off web app is no longer served [33m 1542[2mms[22m[39m
+     [33m[2m✓[22m[39m names the cause when the restart exits without replacing the gateway [33m 1543[2mms[22m[39m
+     [33m[2m✓[22m[39m names the cause when a Stop restart fails while the gateway could not serve the web app [33m 1535[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/delegation-settings-integration.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 13366[2mms[22m[39m
+     [33m[2m✓[22m[39m active A/settings B reads and saves B, never autosaves an unfinished route [33m 2328[2mms[22m[39m
+     [33m[2m✓[22m[39m switches away from a direct endpoint via Inherit from main agent and preserves request settings [33m 743[2mms[22m[39m
+     [33m[2m✓[22m[39m switches away from a direct endpoint via Custom model (use parent credentials) and preserves request settings [33m 700[2mms[22m[39m
+     [33m[2m✓[22m[39m switches away from a direct endpoint via Anthropic and preserves request settings [33m 712[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps scopes separate across B to C to B and equal names on two connections [33m 1096[2mms[22m[39m
+     [33m[2m✓[22m[39m saves a manual route after catalog failure and preserves it across retry [33m 729[2mms[22m[39m
+     [33m[2m✓[22m[39m cancels a draft on unmount without sending it to autosave [33m 850[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/thread/list-restore-composer-resize.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 9255[2mms[22m[39m
+     [33m[2m✓[22m[39m stays locked to bottom when a Portal status row disappears and grows the viewport back (RO before scroll) [33m 336[2mms[22m[39m
+     [33m[2m✓[22m[39m stays locked when viewport grows back with scroll firing before ResizeObserver, and never re-locks a scrolled-up reader [33m 429[2mms[22m[39m
+     [33m[2m✓[22m[39m follow is lost iff a reader gesture moved the view up; otherwise the end stays in view [33m 7737[2mms[22m[39m
+[90mstdout[2m | src/contrib/runtime-loader.test.ts[2m > [22m[2mbundled-shadowed disk copies[2m > [22m[2mskips a disk copy of a bundled plugin but publishes a visible inventory row
+[22m[39m[plugins] hermes-bots skipped — "hermes-bots" already ships bundled with the app
+
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/config-settings.test.tsx [2m([22m[2m49 tests[22m[2m)[22m[33m 6589[2mms[22m[39m
+     [33m[2m✓[22m[39m deletes the selected custom personality from that profile, not just from the page [33m 514[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the last delete of a delete, re-create, delete queued behind a slow save [33m 476[2mms[22m[39m
+     [33m[2m✓[22m[39m Settings → Voice shows and drives Desktop read-aloud, apart from the profile's voice.auto_tts [33m 663[2mms[22m[39m
+     [33m[2m✓[22m[39m deletes the selected custom personality from that profile, not just from the page [33m 529[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the last delete of a delete, re-create, delete queued behind a slow save [33m 509[2mms[22m[39m
+     [33m[2m✓[22m[39m Settings → Voice shows and drives Desktop read-aloud, apart from the profile's voice.auto_tts [33m 666[2mms[22m[39m
+ [31m❯[39m [30m[45m ui [49m[39m src/contrib/runtime-loader.test.ts [2m([22m[2m33 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 60123[2mms[22m[39m
+     [32m✓[39m scans the Electron-resolved local roots, never the backend hermes_home[32m 1[2mms[22m[39m
+     [32m✓[39m no-ops when the resolvers yield no local root[32m 0[2mms[22m[39m
+     [32m✓[39m treats a folder without plugin.js as metadata, not a throwing file read[32m 0[2mms[22m[39m
+     [32m✓[39m a DIRECTORY named plugin.js is not a plugin entry (metadata walk rejects it)[32m 0[2mms[22m[39m
+     [32m✓[39m loads a unified desktop half (app-root copy + package marker) OPT-IN and tags it with its package[32m 5[2mms[22m[39m
+     [32m✓[39m watches the Electron-resolved app root, never the backend hermes_home[32m 57[2mms[22m[39m
+     [32m✓[39m loads the full source via readPluginSource when the shell offers it[32m 2[2mms[22m[39m
+     [32m✓[39m older shell without readPluginSource: a truncated preview read fails LOUDLY, never evaluates[32m 8[2mms[22m[39m
+     [32m✓[39m older shell, small plugin (not truncated): still loads through readFileText[32m 1[2mms[22m[39m
+     [32m✓[39m disposes runtime host event subscriptions before a hot reload (#112366)[32m 5[2mms[22m[39m
+     [32m✓[39m asks Electron to delete the FOLDER by name, then retires the registration and its watch[32m 2[2mms[22m[39m
+     [32m✓[39m keeps the plugin loaded and reports the reason when Electron refuses[32m 1[2mms[22m[39m
+     [32m✓[39m skips a disk copy of a bundled plugin but publishes a visible inventory row[32m 1[2mms[22m[39m
+     [32m✓[39m loads a plugin whose own copy ends a sentence with "from"[32m 1[2mms[22m[39m
+     [32m✓[39m loads a plugin whose comment mentions an import[32m 1[2mms[22m[39m
+     [32m✓[39m still rejects a real unmapped import[32m 2[2mms[22m[39m
+     [32m✓[39m never rewrites a mapped specifier quoted inside a string[32m 1[2mms[22m[39m
+     [32m✓[39m a backtick inside a regex literal does not flip code/string classification (#120208)[32m 1[2mms[22m[39m
+     [32m✓[39m rewrites imports after the entities htmlReplacer regex (#120208)[32m 1[2mms[22m[39m
+     [32m✓[39m divisions stay code: imports after real division still rewrite (#120208)[32m 1[2mms[22m[39m
+     [32m✓[39m does not read import syntax inside a regex literal (#120208)[32m 0[2mms[22m[39m
+     [32m✓[39m still rewrites a real mapped import[32m 1[2mms[22m[39m
+     [32m✓[39m a throwing register() rolls back its partial registrations and reports the error on the plugin row[32m 4[2mms[22m[39m
+     [32m✓[39m an async register() rejection is reported on the plugin row instead of leaving it "loaded"[32m 1[2mms[22m[39m
+     [32m✓[39m a rollback disposer that throws cannot wedge the registry: the fixed source still reloads (#126338)[32m 1[2mms[22m[39m
+     [32m✓[39m unloadRuntimePlugin releases the registration even when a disposer throws (#126338)[32m 2[2mms[22m[39m
+     [32m✓[39m rejects a static URL-scheme import before evaluation[32m 1[2mms[22m[39m
+     [32m✓[39m a plugin whose import never settles times out as ITS error; the rest of the scan still loads[32m 3[2mms[22m[39m
+     [32m✓[39m ctx.setInterval / ctx.addEventListener registrations die with the plugin on unload[32m 1[2mms[22m[39m
+     [32m✓[39m two folders claiming one id: the first (sorted) owns it, the later one errors on its own row[32m 1[2mms[22m[39m
+     [32m✓[39m a save that no longer loads retires the previous incarnation instead of leaving it live[32m 1[2mms[22m[39m
+     [32m✓[39m re-reads an already-known plugin.js path and swaps in the new module[32m 1[2mms[22m[39m
+[31m     [31m×[31m watches the SOURCE plugin.js and a save there re-syncs the copy and reloads it[39m[33m 30006[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/sidebar/windowed-rows.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 3309[2mms[22m[39m
+   [33m[2m✓[22m[39m End from the top of a long list focuses its last chat, not the last one mounted [33m 307[2mms[22m[39m
+   [33m[2m✓[22m[39m re-reads where the list starts when a section moves above it [33m 348[2mms[22m[39m
+   [33m[2m✓[22m[39m a pending End gives way when focus moves on before the list reaches its end [33m 333[2mms[22m[39m
+   [33m[2m✓[22m[39m re-reads where the list starts when a section above it changes height [33m 329[2mms[22m[39m
+   [33m[2m✓[22m[39m scrolls a chat the sidebar asks to reveal into the window of a long list [33m 576[2mms[22m[39m
+   [33m[2m✓[22m[39m preserves scrollTop and mounts rows near the viewport when crossing WINDOW_ROWS_AT while scrolled down [33m 422[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-session-actions.test.tsx [2m([22m[2m148 tests[22m[2m)[22m[33m 4464[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/realtime-socket-live.test.ts [2m([22m[2m36 tests[22m[2m)[22m[33m 2463[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/simplified-agent-feedback.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1243[2mms[22m[39m
+   [33m[2m✓[22m[39m restores the original sidebar immediately and accepts one optional reason inline [33m 377[2mms[22m[39m
+   [33m[2m✓[22m[39m lets users ignore feedback and removes it when they re-enable or revoke consent [33m 415[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/sidebar/portal/portal-sidebar-click-renders.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1577[2mms[22m[39m
+     [33m[2m✓[22m[39m paints Mark as unread before the remote write and rolls back a rejected write [33m 764[2mms[22m[39m
+     [33m[2m✓[22m[39m re-renders only the agents a click leaves and lands on, not every agent and chat [33m 322[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps a click inside search results to the lists it leaves and lands on [33m 481[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/approval-card-waiting.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 1661[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/chat/shiki-block.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1584[2mms[22m[39m
+     [33m[2m✓[22m[39m never paints the previous code highlight after the code changes [33m 323[2mms[22m[39m
+     [33m[2m✓[22m[39m does not cache a failed highlight, so a retry can succeed [33m 320[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session-navigation-history.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 1601[2mms[22m[39m
+     [33m[2m✓[22m[39m records A -> B -> C and steps C -> B -> A, then forward A -> B -> C [33m 345[2mms[22m[39m
+     [33m[2m✓[22m[39m replays the same tab visit again after Back -> Forward -> Back [33m 326[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/shell-variant.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 949[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/appearance-settings.extra-slot.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 1326[2mms[22m[39m
+     [33m[2m✓[22m[39m applies Make it yours mode, text sizes and the combined tips preference through existing stores [33m 350[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/webhooks/index.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 744[2mms[22m[39m
+     [33m[2m✓[22m[39m pins a new route to generic unless another scheme is picked [33m 317[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/sidebar/simplified-session-list.test.tsx [2m([22m[2m29 tests[22m[2m)[22m[33m 707[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/discovery/discovery.test.tsx [2m([22m[2m18 tests[22m[2m)[22m[33m 851[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/status-stack/tray-fold.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 820[2mms[22m[39m
+   [33m[2m✓[22m[39m folds the redesign tray away after its last output is dismissed, keeping the other output until then [33m 708[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/discovery/usage-stats-offer.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 938[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/canonical-group-peer-setup-copy.test.tsx [2m([22m[2m22 tests[22m[2m)[22m[33m 744[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/chat-identity-chip.test.tsx [2m([22m[2m21 tests[22m[2m)[22m[33m 810[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the collapsed tooltip from opening over the open menu [33m 339[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/browser-popout-handoff.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 901[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/context-engine-picker.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 522[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/thread/response-group.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 682[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps background continuations in one response with one action bar and the original message identities [33m 614[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/shared-metrics-settings.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 694[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/clarify/clarify-set-form.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 536[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/model-visibility-dialog.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 580[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/queue-scope.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 705[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/sessions-settings.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 503[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/plugin-install-review-guards.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 558[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/theme-picker/theme-tool.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 509[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/portal-accent.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 514[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/tool/tool-drawer-autoretrust.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 613[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/tool-view-retract.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 447[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/focus.test.ts [2m([22m[2m32 tests[22m[2m)[22m[33m 430[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/completion-sound.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 456[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/external-link.test.tsx [2m([22m[2m26 tests[22m[2m)[22m[33m 487[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/thread/user-message-touch-clamp.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 419[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/connections-launch-fallback.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 387[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/command-center/delete-confirm.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 284[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/appearance-settings.search.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 424[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/model-pill.test.tsx [2m([22m[2m18 tests[22m[2m)[22m[33m 404[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/right-sidebar/files/tree.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 473[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/group-chat-view.reply-focus.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 464[2mms[22m[39m
+   [33m[2m✓[22m[39m legacy Reply focuses the seeded main or matching thread input without disturbing another draft [33m 432[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/shell/titlebar-controls.test.tsx [2m([22m[2m27 tests[22m[2m)[22m[33m 388[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/capabilities/connectors/data/provider-apps.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 334[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/sidebar/use-entered-project-sessions.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 333[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/composer-queue.test.ts [2m([22m[2m41 tests[22m[2m)[22m[32m 213[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/gateway/hooks/use-gateway-request.test.ts [2m([22m[2m48 tests[22m[2m)[22m[33m 349[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/ui/dialog-portal-context.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 371[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/canonical-group-row-delete.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 312[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/browser-desktop-bridge-ownership-download.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 248[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/canonical-group-header.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 345[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/sidebar/portal/portal-filter-menu.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 227[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/kanban/api.connection-scope.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 289[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-prompt-actions/remote-negotiated-image.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 96[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/capabilities/connectors/redesign/provider-apps.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 315[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-model-controls-preset-fence.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 272[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/tool/hide-code-diffs.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 343[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/canonical-group-member-editor.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 179[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/pane-shell/tree/pane-reload-share.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 240[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/owner-queue-reconcile.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 245[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/mcp-setup-tool.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 263[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/thread/clamp-line-direction.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 219[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/undo-cut-drag.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 226[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/clarify/clarify-one-card-per-question.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 226[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/kanban/model-override.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 169[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/screen-pane-lifecycle.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 192[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/updates-overlay.channel.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 139[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/host-gated-config-field.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 179[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/thread/user-edit-composer-owner-route.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 198[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/hooks/use-surface-dictation.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 187[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/capabilities/plugins/plugin-settings-form.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 124[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/notifications-settings.browser-permission.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 109[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/portal/portal-placeholder.test.tsx [2m([22m[2m20 tests[22m[2m)[22m[32m 141[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/status-stack/simple-tasks-line.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 170[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/free-tier/plan-limit.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 204[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/hooks/use-media-image.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 157[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/trigger-popover.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 132[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/thread/timeline-idle.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 134[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/pane-shell/tree/floating-adoption.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 136[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/contrib/panes.logs.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 158[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/status-stack/preview-order.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 198[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/hooks/use-mic-recorder.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[32m 153[2mms[22m[39m
+[90mstdout[2m | src/app/chat/composer/hooks/use-composer-draft.test.tsx[2m > [22m[2museComposerDraft — attachment scope stays coherent with the committed session on switch (#59305)[2m > [22m[2mclears the outgoing session attachments by the layout phase right after switching sessions
+[22m[39m[composer-rehydrate] {
+  attachmentCount: [33m1[39m,
+  attachmentKinds: [ [32m'url'[39m ],
+  hasTextRefs: [33mfalse[39m,
+  scope: [32m'session-A'[39m
+}
+
+[90mstdout[2m | src/app/chat/composer/hooks/use-composer-draft.test.tsx[2m > [22m[2museComposerDraft — attachment scope stays coherent with the committed session on switch (#59305)[2m > [22m[2mcarries a pre-session draft onto the session the fresh chat is re-homed to, before its runtime id is known
+[22m[39m[composer-rehydrate] {
+  attachmentCount: [33m1[39m,
+  attachmentKinds: [ [32m'file'[39m ],
+  hasTextRefs: [33mfalse[39m,
+  scope: [1mnull[22m
+}
+[composer-rehydrate] {
+  attachmentCount: [33m1[39m,
+  attachmentKinds: [ [32m'file'[39m ],
+  hasTextRefs: [33mfalse[39m,
+  scope: [32m'session-created'[39m
+}
+
+[90mstdout[2m | src/app/chat/composer/hooks/use-composer-draft.test.tsx[2m > [22m[2museComposerDraft — attachment scope stays coherent with the committed session on switch (#59305)[2m > [22m[2mapplies a delayed image preview when it resolves while its attachment draft is inactive
+[22m[39m[composer-rehydrate] {
+  attachmentCount: [33m1[39m,
+  attachmentKinds: [ [32m'image'[39m ],
+  hasTextRefs: [33mfalse[39m,
+  scope: [32m'session-A'[39m
+}
+
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/hooks/use-composer-draft.test.tsx [2m([22m[2m32 tests[22m[2m)[22m[32m 158[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/thread/review-note.test.tsx [2m([22m[2m23 tests[22m[2m)[22m[32m 112[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/ia-sticking.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 145[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/ui/dialog-dismiss-repro.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 146[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/group-chat-timeline.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 43[2mms[22m[39m
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2mreads running again with a Retry when the gateway refuses the Stop
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m2[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2masks a capable owner to hold unread transfers even when the visible queue is empty
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m1[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2masks an owner that holds its queue to hold it when the Stop parked the queue
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m1[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2msends Send now's interrupt unmarked, so a reconnect never replays it as the person's Stop
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m0[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2mleaves a turn that settled while its Stop was pending settled when that Stop is refused
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m1[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2mbinds a refused Stop and its Retry to the chat it stopped, not the chat now in front
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m1[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2mleaves a turn sent while the Stop was pending alone when that Stop is accepted
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m0[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2mleaves a turn sent while the Stop was pending alone when that Stop is accepted
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m0[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2ma refused Stop's Retry stops only the turn it was offered for: ["refuse"]
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m1[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2ma refused Stop's Retry stops only the turn it was offered for: ["refuse","settle"]
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m0[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2ma refused Stop's Retry stops only the turn it was offered for: ["refuse","settle","next"]
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m1[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2ma refused Stop's Retry stops only the turn it was offered for: ["settle","refuse"]
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m1[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2ma refused Stop's Retry stops only the turn it was offered for: ["settle","refuse","next"]
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m1[39m }
+
+[90mstdout[2m | src/app/session/hooks/use-prompt-actions/index.stop.test.tsx[2m > [22m[2mmain chat Stop[2m > [22m[2ma refused Stop's Retry stops only the turn it was offered for: ["settle","next","refuse"]
+[22m[39m[turn-accept-latency] { sessionId: [32m'rt-abc123'[39m, ms: [33m1[39m }
+
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-prompt-actions/index.stop.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[32m 122[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/default-new-session.test.tsx [2m([22m[2m33 tests[22m[2m)[22m[32m 135[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/resume-occurrences.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[32m 115[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/pane-shell/tree/renderer/tree-split-cascade-resize.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 129[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/ia-flow-metrics.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 105[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/sidebar/simplified-bot-chat-row.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 126[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/sidebar/projects/use-gateway-project-tree.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 116[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/embeds/social-embed.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 114[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/local-model-download-progress.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[32m 109[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-session-actions/unarchive-session.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 124[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/tips/use-tip-rotation.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 92[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/capabilities/plugins/plugins-tab-standalone-catalog.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 89[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/redesign/layout-scale.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 85[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/plugin-panes.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 131[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/group-autonomous-team-status.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 84[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/status-stack/goal-indicator.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/chat/log-tail.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 88[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/screen-managed-copy.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/voice-playback.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 71[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/chat/syntax-diff.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 71[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/delegation/routing-data.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 62[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/contrib/kanban-i18n.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 71[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-session-actions.branch-busy.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/sidebar/use-simplified-pin-writes.test.tsx [2m([22m[2m19 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/profile-select-webapp-served.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 53[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/api/session-transcript-paging.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/gateway-persistence-lifecycle.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/contrib/wiring-background-queue-drain.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 68[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-session-actions/archive-session-archived-view.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/ui/zoomable.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-message-stream/session-info-side-effects.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/browser-plugin-ws.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 56[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-message-stream/clarify-hydration.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/translucency.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/portal-projects.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/chat-empty-slot.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/redesign/portal-settings-menu.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 55[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/tool/fallback-error-summary.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/hooks/use-composer-trigger.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/browser-uploads-batch.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/gateway/hooks/use-gateway-boot-default-plugins.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/capabilities/ui/capability-search.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 65[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/selection-copy-colors.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/agent-settings/user-device-setting.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 51[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/pane-shell/tree/renderer/tab-strip-follow.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 56[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/sidebar/use-simplified-pin-writes.sync.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/hooks/use-keybinds-close-tab.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/directive-blob-image.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/session-pin-connection-scope.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/file-actions.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/agent-settings/collection-reachability.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/preview-tab-opener.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/composer-connection.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/portal/portal-voice-call-kind.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/directive-scope.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/hooks/backend-switch-requests.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/assistant-ui/thread/use-timeline-history.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/ui/copy-button.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/gateway/hooks/use-launcher-transitions.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/shell/model-picker/__tests__/portal-layer.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-prompt-actions/browser-manage.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/redesign/page-breadcrumb.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/ui/input.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-message-stream/folded-segment-refresh.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/voice-live.release.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/panes.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/portal/use-portal-composer-grown.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/billing/api.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/onboarding-local-runtime.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/keybinds/combo.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/stale-aux-dismissal.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/empty-composer.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-message-stream/provider-wait-event.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-message-stream/peer-transcript-notify.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/webhooks-rest.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/persisted.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/hud/resize-frame.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+[90mstdout[2m | src/app/session/hooks/use-message-stream/running-false-flush.test.tsx[2m > [22m[2mrunning=false settles queued stream text into its reply[2m > [22m[2mdrains the queued tail before the settle while the window is hidden
+[22m[39m[turn-accept-latency] { sessionId: [32m'running-false-flush-session'[39m, ms: [33m0[39m }
+
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-message-stream/running-false-flush.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/canonical-group-history.fallback.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/queue-hold.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/capabilities/ui/agent-capability.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/route-tile-reactivity.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/contrib/hooks/restore-late-plugin-route.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/composer-text-guard.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/pairing-scope.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/session-sidebar-focus.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/browser-desktop-bridge-signin-park.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/route-tiles.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/screen-install-retention.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/preview-markdown-links.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/browser-files.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/haptics-provider.registration.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/desktop-connection-metrics.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/capabilities/connectors/data/deep-link.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/onboarding/free-tier-intro.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/session-owner-resolution.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-model-controls-stale-pick.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/composer-autopredict.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/gateway/hooks/primary-reauth-notice.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/pet/pixel-egg-sprite.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-message-stream/stream-flush.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-message-stream/gateway-event/message-stream.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/browser-tab-attention.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-message-stream/gateway-event/tools-progress.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/cloud-signin-provider.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/browser-desktop-bridge-ownership-media.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/right-rail/preview-capture-deadline.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/capabilities/catalog/catalog-idle-prefetch.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/command-palette/interface-mode-rows.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/api/webapp-access.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/shell/hooks/use-overlay-routing.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/cloud-dial-failure-waiting.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/idle-mount.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/session-pane-focus.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-message-stream/duplicate-delivery-120104.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/session/hooks/use-prompt-actions/queue-if-busy.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/components/ui/row-button.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/hooks/use-voice-live-conversation.own-words.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/settings/config-transfer.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/starmap/playback-hotkey.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/store/pending-submissions-windows.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/hermes-parity.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/api/sessions-list-profile-scope.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/plugins/hermes-bots/canonical-group-peer-notices.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/lib/platform.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/hooks/use-composer-undo.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/redesign/page-section.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+ [32m✓[39m [30m[45m ui [49m[39m src/app/chat/composer/hooks/use-voice-live-conversation.current.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m220 passed[39m[22m[90m (221)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1919 passed[39m[22m[90m (1920)[39m
+[2m   Start at [22m 18:42:44
+[2m   Duration [22m 538.58s[2m (transform 149.82s, setup 28.57s, import 251.14s, tests 192.87s, environment 184.51s)[22m
+
+[2026-12-21 18:51:45] [FAILED] Desktop UI tests - Command failed with exit code 1: pnpm --dir apps/desktop run test:ui
+[2026-12-21 18:51:46 +03:00] Child PowerShell exited with code 0, but its final build status was not a completed SUCCESS (status='FAILED', stage='Desktop UI tests').
