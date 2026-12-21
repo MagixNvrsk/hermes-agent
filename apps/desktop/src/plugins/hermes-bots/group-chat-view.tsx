@@ -95,8 +95,8 @@ import type { GroupRoomPrompt } from './group-chat-parts'
 import { GroupMemberPicker } from './group-chat-view-members'
 import { compressGroupMemberHistory } from './group-compress'
 import { gatewayGroupEngine, type GatewayGroupEngine } from './group-engine'
-import { sweepExternalGroupWrites } from './group-external-writes'
 import { GroupAutonomousTeamStatus } from './group-autonomous-team-status'
+import { sweepExternalGroupWrites } from './group-external-writes'
 import { GroupHoldStatus } from './group-hold-status'
 import {
   botGroups,
@@ -1241,8 +1241,8 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
       {!group.startsWith('canonical:') ? (
         <GroupAutonomousTeamStatus
           candidates={autonomousTeamCandidates}
-          onConfigure={configureAutonomousTeam}
           locked={room.running || autonomousTeam?.status === 'running'}
+          onConfigure={configureAutonomousTeam}
           onDisable={disableAutonomousTeam}
           team={autonomousTeam}
         />
