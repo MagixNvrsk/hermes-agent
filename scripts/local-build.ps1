@@ -35,25 +35,54 @@ try {
         }
 
         if (-not $SkipSync) {
+            if (-not $Branch) {
+                $Branch = (& git branch --show-current).Trim()
+                if ($LASTEXITCODE -ne 0 -or -not $Branch) { throw "Detached HEAD detected. Supply -Branch explicitly." }
+            }
+
+            # Fetch first so the comparison below is against the actual GitHub tip.
+            Invoke-Checked "git" @("fetch", "--prune", "origin")
+
+            $remoteRef = "refs/remotes/origin/$Branch"
+            & git show-ref --verify --quiet $remoteRef
+            if ($LASTEXITCODE -ne 0) {
+                throw "Branch 'origin/$Branch' does not exist on GitHub. Check -Branch and the remote."
+            }
+
+            # Never switch branches or update files while local edits are present.
             $dirty = @(& git status --porcelain)
             if ($LASTEXITCODE -ne 0) { throw "Could not inspect Git worktree." }
             if ($dirty.Count -gt 0) {
                 throw "Worktree has uncommitted changes. Commit or stash them before syncing; no files were changed."
             }
 
-            if (-not $Branch) {
-                $Branch = (& git branch --show-current).Trim()
-                if ($LASTEXITCODE -ne 0 -or -not $Branch) { throw "Detached HEAD detected. Supply -Branch explicitly." }
-            }
-
-            Invoke-Checked "git" @("fetch", "--prune", "origin")
             $localBranch = @(& git branch --list $Branch)
             if ($localBranch.Count -eq 0) {
                 Invoke-Checked "git" @("switch", "--track", "-c", $Branch, "origin/$Branch")
             } else {
                 Invoke-Checked "git" @("switch", $Branch)
             }
-            Invoke-Checked "git" @("pull", "--ff-only", "origin", $Branch)
+
+            # Count local-only (ahead) and GitHub-only (behind) commits.
+            $counts = (& git rev-list --left-right --count "HEAD...origin/$Branch")
+            if ($LASTEXITCODE -ne 0 -or -not $counts) {
+                throw "Could not compare local branch '$Branch' with 'origin/$Branch'."
+            }
+            $parts = $counts.Trim() -split '\\s+'
+            if ($parts.Count -ne 2) { throw "Unexpected Git comparison result: '$counts'." }
+            $ahead = [int]$parts[0]
+            $behind = [int]$parts[1]
+
+            if ($ahead -gt 0 -and $behind -gt 0) {
+                throw "Local branch '$Branch' and GitHub have diverged (local ahead $ahead, behind $behind). Resolve the divergence manually; the script will not rebase or reset."
+            } elseif ($behind -gt 0) {
+                Write-Host "GitHub has $behind new commit(s); fast-forwarding local branch..." -ForegroundColor Cyan
+                Invoke-Checked "git" @("merge", "--ff-only", "origin/$Branch")
+            } elseif ($ahead -gt 0) {
+                Write-Host "Local branch is already ahead of GitHub by $ahead commit(s); no pull is needed." -ForegroundColor Yellow
+            } else {
+                Write-Host "Local repository is up to date with origin/$Branch." -ForegroundColor Green
+            }
         } elseif (-not $Branch) {
             $Branch = (& git branch --show-current).Trim()
         }
