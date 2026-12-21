@@ -74,11 +74,25 @@ function Save-State {
     param($State)
     $State | ConvertTo-Json -Depth 5 | Set-Content -Path $statePath -Encoding utf8
 }
+function Remove-ReportWorktree {
+    # A previous interrupted run can leave Git worktree metadata whose checkout
+    # directory (or its .git marker) has already disappeared.
+    Invoke-Git @("worktree", "prune", "--expire", "now") | Out-Null
+    if (-not (Test-Path -LiteralPath $reportWorktree)) { return }
+    try {
+        Invoke-Git @("worktree", "remove", "--force", $reportWorktree) | Out-Null
+    } catch {
+        $gitMarker = Join-Path $reportWorktree ".git"
+        if (Test-Path -LiteralPath $gitMarker) { throw }
+        # The path is this script's dedicated TEMP worktree; with no .git marker
+        # it is only an orphaned directory, not a usable Git worktree.
+        Remove-Item -LiteralPath $reportWorktree -Recurse -Force
+        Invoke-Git @("worktree", "prune", "--expire", "now") | Out-Null
+    }
+}
 function Publish-Report {
     param([string]$Sha, [string]$ReportPath, [string]$LogPath)
-    if (Test-Path $reportWorktree) {
-        Invoke-Git @("worktree", "remove", "--force", $reportWorktree) | Out-Null
-    }
+    Remove-ReportWorktree
     Invoke-Git @("fetch", "origin", $ReportsBranch) -AllowFailure | Out-Null
     $remoteReportRef = "refs/remotes/origin/$ReportsBranch"
     & git show-ref --verify --quiet $remoteReportRef
@@ -133,7 +147,7 @@ function Publish-Report {
         }
     } finally {
         Pop-Location
-        Invoke-Git @("worktree", "remove", "--force", $reportWorktree) -AllowFailure | Out-Null
+        Remove-ReportWorktree
     }
 }
 try {
