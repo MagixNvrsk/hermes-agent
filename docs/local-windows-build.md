@@ -50,19 +50,27 @@ The default flow is deliberately conservative:
    If local and remote have diverged, stops and asks for manual resolution;
    it never resets, rebases, force-pushes, or overwrites local commits.
 4. Activates the repository-pinned Hermes development environment.
-5. Runs `pnpm install --frozen-lockfile`.
-6. Runs Desktop typecheck, UI tests, and Electron platform tests.
-7. Runs the Desktop production build.
-8. With `-Package`, runs the Windows MSIX packaging command.
-9. With `-Push`, pushes the current branch only after all requested checks and
-   builds succeed. It does not create commits or upload build artifacts.
+5. Activates the pinned Hermes toolchain and verifies Node.js is at least 26
+   and pnpm exactly matches `pm/lock.json`.
+6. Runs `pnpm install --frozen-lockfile` unless `-SkipInstall` is supplied.
+7. Runs the Desktop package's canonical quality checks in separate logged
+   stages: typecheck + lint, UI tests, Electron platform tests, and the full
+   packaged-Desktop test suite (`test:desktop:all`). `-SkipTests` skips all
+   four stages.
+8. Runs the Desktop production build and verifies that the expected renderer,
+   Electron main, and preload outputs exist.
+9. With `-Package`, runs the Windows MSIX packaging command and verifies that
+   an `.msix` file was produced.
+10. With `-Push`, pushes the current branch only after all requested checks and
+    builds succeed. It does not create commits or upload build artifacts.
 
-The watcher writes a live, stage-by-stage status snapshot to
-`.build/local-build/current-build.json` and streams command output to the
-run log under `.build/local-build/runs/`. The standalone build transcript is
-also written under `.build/local-build/logs/`. The status file is updated at
+The script writes a live, stage-by-stage status snapshot to
+`.build/local-build/current-build.json` and streams command output to a
+dedicated run log under `.build/local-build/runs/`. PowerShell's transcript
+is kept separately under `.build/local-build/logs/` so output is not duplicated
+when the script is run directly. Both paths are included in the status snapshot. The status file is updated at
 each stage transition and ends with `SUCCESS` or `FAILED`, including the
-current stage, commit SHA, timestamp, and log path. While a build is running,
+current stage, commit SHA, exit code, timestamps, live-log path, and transcript path. While a build is running,
 inspect it with:
 
 ```powershell
