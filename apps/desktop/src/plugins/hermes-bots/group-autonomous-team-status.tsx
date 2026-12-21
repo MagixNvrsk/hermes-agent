@@ -89,7 +89,7 @@ export function GroupAutonomousTeamStatus({
         )}
       </div>
       {team?.handoffs?.length ? (
-        <div className="grid gap-1 border-t border-(--ui-stroke-tertiary) pt-2" aria-label="Team handoff history">
+        <div aria-label="Team handoff history" className="grid gap-1 border-t border-(--ui-stroke-tertiary) pt-2">
           <span className="text-[0.7rem] font-medium text-(--ui-text-secondary)">Recent handoffs</span>
           {[...team.handoffs].slice(-5).reverse().map((handoff, index) => {
             const role = ({ developer: 'Developer', tester: 'Tester', reviewer: 'Reviewer' } as const)[handoff.role]
