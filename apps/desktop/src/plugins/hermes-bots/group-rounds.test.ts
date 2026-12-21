@@ -1668,9 +1668,9 @@ describe('Autonomous Team Mode', () => {
   it('configures Developer → Tester → Reviewer from one ordered !team command', async () => {
     const room = await loadRoom({
       turn: ({ profile, prompt }) => {
-        if (profile === 'builder') return 'Implemented the requested change.'
-        if (profile === 'ops') return '[TEAM: TESTS_PASS] All relevant tests passed.'
-        if (profile === 'research') return '[TEAM: APPROVED] No blocking findings.'
+        if (profile === 'builder') { return 'Implemented the requested change.' }
+        if (profile === 'ops') { return '[TEAM: TESTS_PASS] All relevant tests passed.' }
+        if (profile === 'research') { return '[TEAM: APPROVED] No blocking findings.' }
         return `Unexpected role: ${profile}. Prompt: ${prompt}`
       }
     })
@@ -1717,8 +1717,8 @@ describe('Autonomous Team Mode', () => {
     let reviewCount = 0
     const room = await loadRoom({
       turn: ({ profile }) => {
-        if (profile === 'builder') return 'Implementation pass.'
-        if (profile === 'ops') return '[TEAM: TESTS_PASS] Tests passed.'
+        if (profile === 'builder') { return 'Implementation pass.' }
+        if (profile === 'ops') { return '[TEAM: TESTS_PASS] Tests passed.' }
         if (profile === 'research') {
           reviewCount += 1
           return reviewCount < 5
@@ -1754,7 +1754,7 @@ describe('Autonomous Team Mode', () => {
     let bumpPriorTesterTimestamp: (() => void) | undefined
     const room = await loadRoom({
       turn: ({ profile }) => {
-        if (profile === 'builder') return 'Implementation update.'
+        if (profile === 'builder') { return 'Implementation update.' }
         if (profile === 'ops') {
           testerRuns += 1
           if (testerRuns === 2) {
@@ -1808,9 +1808,9 @@ describe('Autonomous Team Mode', () => {
   it('restarts a persisted running team when the room is reopened', async () => {
     const room = await loadRoom({
       turn: ({ profile }) => {
-        if (profile === 'builder') return 'Resumed implementation.'
-        if (profile === 'ops') return '[TEAM: TESTS_PASS] Tests passed.'
-        if (profile === 'research') return '[TEAM: APPROVED] Approved.'
+        if (profile === 'builder') { return 'Resumed implementation.' }
+        if (profile === 'ops') { return '[TEAM: TESTS_PASS] Tests passed.' }
+        if (profile === 'research') { return '[TEAM: APPROVED] Approved.' }
         return '(pass)'
       }
     })
