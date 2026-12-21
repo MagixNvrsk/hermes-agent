@@ -47,7 +47,7 @@ export function GroupAutonomousTeamStatus({
   const status = team?.status === 'running'
     ? { label: 'Running', tone: 'text-(--ui-accent)' }
     : team?.status === 'completed'
-      ? { label: 'Completed', tone: 'text-green-600' }
+      ? { label: 'Completed', tone: 'text-ds-success' }
       : team?.status === 'failed'
         ? { label: 'Needs attention', tone: 'text-destructive' }
         : { label: 'Not running', tone: 'text-(--ui-text-tertiary)' }
