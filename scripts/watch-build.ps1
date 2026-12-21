@@ -72,7 +72,17 @@ function Read-State {
 }
 function Save-State {
     param($State)
-    $State | ConvertTo-Json -Depth 5 | Set-Content -Path $statePath -Encoding utf8
+    $merged = @{}
+    if (Test-Path -LiteralPath $statePath) {
+        try {
+            $latest = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+            foreach ($property in $latest.PSObject.Properties) { $merged[$property.Name] = $property.Value }
+        } catch { throw "Cannot merge watcher state '$statePath': $($_.Exception.Message)" }
+    }
+    foreach ($key in $State.Keys) { $merged[$key] = $State[$key] }
+    $temporary = "$statePath.$PID.tmp"
+    $merged | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $temporary -Encoding UTF8
+    Move-Item -LiteralPath $temporary -Destination $statePath -Force
 }
 function Remove-ReportWorktree {
     # A previous interrupted run can leave Git worktree metadata whose checkout
@@ -91,11 +101,12 @@ function Remove-ReportWorktree {
     }
 }
 function Verify-RemoteReport {
-    param([string]$Sha)
+    param([string]$Sha, [switch]$IncludeErrorLog)
     $reportFiles = @(
         "reports/$Sha/build-report.md",
         "reports/$Sha/build.log"
     )
+    if ($IncludeErrorLog) { $reportFiles += "reports/$Sha/build-errors.log" }
     # Fetch the branch again after push (or when the report already existed).
     # A successful local git push is not treated as proof that GitHub has the files.
     Invoke-Git @("fetch", "--no-tags", "origin", $ReportsBranch)
@@ -109,7 +120,7 @@ function Verify-RemoteReport {
     return $true
 }
 function Publish-Report {
-    param([string]$Sha, [string]$ReportPath, [string]$LogPath)
+    param([string]$Sha, [string]$ReportPath, [string]$LogPath, [string]$ErrorLogPath = "")
     Remove-ReportWorktree
     Invoke-Git @("fetch", "origin", $ReportsBranch) -AllowFailure | Out-Null
     $remoteReportRef = "refs/remotes/origin/$ReportsBranch"
@@ -140,7 +151,12 @@ function Publish-Report {
         New-Item -ItemType Directory -Force -Path $destination | Out-Null
         Copy-Item -Force $ReportPath (Join-Path $destination "build-report.md")
         Copy-Item -Force $LogPath (Join-Path $destination "build.log")
-        Invoke-Git @("add", "reports/$Sha/build-report.md", "reports/$Sha/build.log") | Out-Null
+        $reportArtifacts = @("reports/$Sha/build-report.md", "reports/$Sha/build.log")
+        if ($ErrorLogPath -and (Test-Path -LiteralPath $ErrorLogPath)) {
+            Copy-Item -Force $ErrorLogPath (Join-Path $destination "build-errors.log")
+            $reportArtifacts += "reports/$Sha/build-errors.log"
+        }
+        Invoke-Git (@("add") + $reportArtifacts) | Out-Null
         $changes = @(Invoke-Git @("status", "--porcelain"))
         if ($changes.Count -gt 0) {
             Invoke-Git @("config", "user.name", "Hermes Local Build Agent") | Out-Null
@@ -165,7 +181,7 @@ function Publish-Report {
         }
         # Verify both report artifacts against the fetched GitHub branch before
         # allowing the caller to clear pendingReport or announce publication.
-        Verify-RemoteReport -Sha $Sha | Out-Null
+        Verify-RemoteReport -Sha $Sha -IncludeErrorLog:([bool]($ErrorLogPath -and (Test-Path -LiteralPath $ErrorLogPath))) | Out-Null
     } finally {
         Pop-Location
         Remove-ReportWorktree
@@ -188,7 +204,7 @@ try {
             try {
                 if ($state.pendingReport) {
                     try {
-                        Publish-Report -Sha $state.pendingReport.sha -ReportPath $state.pendingReport.reportPath -LogPath $state.pendingReport.logPath
+                        Publish-Report -Sha $state.pendingReport.sha -ReportPath $state.pendingReport.reportPath -LogPath $state.pendingReport.logPath -ErrorLogPath $state.pendingReport.errorLogPath
                         Write-Status "Previously pending report published and verified on GitHub for $($state.pendingReport.sha)." Green
                         $state.pendingReport = $null
                         Save-State $state
@@ -243,10 +259,12 @@ try {
                     }
                     $runStamp = Get-Date -Format "yyyyMMdd-HHmmss"
                     $runLog = Join-Path $runsDir ("watch-build-$runStamp-$($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))).log")
+                    $errorLog = [System.IO.Path]::ChangeExtension($runLog, ".errors.log")
+                    if (-not (Test-Path -LiteralPath $errorLog)) { New-Item -ItemType File -Path $errorLog | Out-Null }
                     $reportPath = Join-Path $runsDir ("watch-report-$runStamp.md")
                     $statusPath = Join-Path $stateDir "current-build.json"
                     $stdoutPath = $runLog + ".stdout"
-                    $stderrPath = $runLog + ".stderr"
+                    $stderrPath = $runLog + ".powershell.stderr"
                     $initialStatus = [ordered]@{
                         branch = $Branch
                         commitSha = $remoteSha
@@ -255,9 +273,11 @@ try {
                         detail = "Watcher launched local-build.ps1"
                         updatedAt = (Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz")
                         logPath = $runLog
+                        errorLogPath = $errorLog
+                        stages = @()
                     }
                     $initialStatus | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $statusPath -Encoding UTF8
-                    $buildArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"{0}"' -f $buildScript), "-Branch", $Branch, "-StatusPath", ('"{0}"' -f $statusPath), "-LiveLogPath", ('"{0}"' -f $runLog))
+                    $buildArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"{0}"' -f $buildScript), "-Branch", $Branch, "-StatusPath", ('"{0}"' -f $statusPath), "-LiveLogPath", ('"{0}"' -f $runLog), "-ErrorLogPath", ('"{0}"' -f $errorLog), "-WatchStatePath", ('"{0}"' -f $statePath))
                     if ($Package) { $buildArgs += "-Package" }
                     if (-not $installNeeded) { $buildArgs += "-SkipInstall" }
                     $shell = (Get-Process -Id $PID).Path
@@ -268,7 +288,7 @@ try {
                     if (Test-Path -LiteralPath $stderrPath) {
                         $capturedErrors = @(Get-Content -LiteralPath $stderrPath)
                         if ($capturedErrors.Count -gt 0) {
-                            Add-Content -LiteralPath $runLog -Value $capturedErrors -Encoding UTF8
+                            Add-Content -LiteralPath $errorLog -Value $capturedErrors -Encoding UTF8
                         }
                         Remove-Item -LiteralPath $stderrPath -Force
                     }
@@ -278,6 +298,24 @@ try {
                     $builtSha = (Invoke-Git @("rev-parse", "HEAD")).ToString().Trim()
                     $status = if ($process.ExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
                     $now = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
+                    $buildSnapshot = $null
+                    if (Test-Path -LiteralPath $statusPath) {
+                        $buildSnapshot = Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+                    }
+                    $stageRows = @()
+                    if ($buildSnapshot -and $buildSnapshot.stages) {
+                        foreach ($stage in $buildSnapshot.stages) {
+                            $duration = if ($null -ne $stage.durationSeconds) { "{0:N2}s" -f [double]$stage.durationSeconds } else { "in progress" }
+                            $stageRows += "| $($stage.name) | $duration | $($stage.status) |"
+                        }
+                    }
+                    $stageTable = if ($stageRows.Count -gt 0) {
+                        "| Stage | Duration | Result |" + [Environment]::NewLine + "|---|---:|---|" + [Environment]::NewLine + ($stageRows -join [Environment]::NewLine)
+                    } else { "_No stage timing data was recorded._" }
+                    $totalDuration = if ($buildSnapshot -and $buildSnapshot.startedAt) {
+                        $startTime = [datetime]::Parse($buildSnapshot.startedAt)
+                        "{0:N2}s" -f ((Get-Date) - $startTime).TotalSeconds
+                    } else { "unknown" }
                     $report = @"
 # Hermes local build report
 
@@ -286,14 +324,20 @@ try {
 - Detected remote SHA: $remoteSha
 - Built local SHA: $builtSha
 - Build finished: $now
+- Total duration: $totalDuration
 - Exit code: $($process.ExitCode)
 - Machine: $env:COMPUTERNAME
 - Package requested: $([bool]$Package)
 - Dependency install: $(if ($installNeeded) { "performed" } else { "skipped; dependency manifests unchanged" })
 
+## Stage durations
+
+$stageTable
+
 ## Build output
 
-Full log: build.log
+- [Full build log](build.log)
+- [Errors only](build-errors.log)
 "@
                     Set-Content -Path $reportPath -Value $report -Encoding utf8
                     $finalStatus = [ordered]@{
@@ -304,6 +348,8 @@ Full log: build.log
                         detail = "Build process exited with code $($process.ExitCode)"
                         updatedAt = $now
                         logPath = $runLog
+                        errorLogPath = $errorLog
+                        stages = if ($buildSnapshot) { @($buildSnapshot.stages) } else { @() }
                         reportPath = $reportPath
                     }
                     $finalStatus | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $statusPath -Encoding UTF8
@@ -312,10 +358,10 @@ Full log: build.log
                     $state.lastRunAt = $now
                     $state.lastExitCode = $process.ExitCode
                     $reportSha = if ($process.ExitCode -eq 0) { $builtSha } else { $remoteSha }
-                    $state.pendingReport = @{ sha = $reportSha; reportPath = $reportPath; logPath = $runLog }
+                    $state.pendingReport = @{ sha = $reportSha; reportPath = $reportPath; logPath = $runLog; errorLogPath = $errorLog }
                     Save-State $state
                     try {
-                        Publish-Report -Sha $reportSha -ReportPath $reportPath -LogPath $runLog
+                        Publish-Report -Sha $reportSha -ReportPath $reportPath -LogPath $runLog -ErrorLogPath $errorLog
                         $state.pendingReport = $null
                         Save-State $state
                         $color = if ($process.ExitCode -eq 0) { [ConsoleColor]::Green } else { [ConsoleColor]::Red }
