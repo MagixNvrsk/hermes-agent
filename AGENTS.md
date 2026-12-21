@@ -169,4 +169,14 @@ per variant and a name → variant table (`terminal_backends/`, its table still 
 | `acp_adapter/` | `apps/docs/content/en/developer-guide/acp-internals.md` | ACP server for editors |
 | `providers/` | `providers/README.md` | `ProviderProfile` registry and ABC |
 
-PR workflow: `CONTRIBUTING.md` (maintainers: the `hermes-agent-dev` skill, not shipped here).
+PR workflow: CONTRIBUTING.md; project-specific CI/build boundaries: ROADMAP.md.
+
+## Local Build and CI Policy
+
+- **Hermes is built and packaged locally on the user's Windows machine.** Use the repository's local build scripts; GitHub Actions must not build, package, release, or run the full Hermes application.
+- GitHub Actions may run only lightweight, plugin-scoped validation: Node.js unit tests, type checks, lint, package/manifest validation, and focused contract tests for the standalone plugin. Jobs must not install or test the full Hermes Python/Rust/Desktop toolchain.
+- Do not rerun failed jobs from the upstream/full-repository CI as a way to validate the plugin. Never trigger a full workflow or matrix for convenience. Inspect existing logs read-only when diagnosing.
+- Before adding or changing workflows, verify their triggers and job graph are restricted to plugin paths and plugin-only commands. Changes outside plugin scope must not trigger plugin CI unless they alter a shared plugin contract; document any exception.
+- Local Hermes validation, full test suites, desktop builds, installers, and release artifacts belong on the user's machine. Do not consume hosted runners for those tasks.
+- Keep PR #1 open as Draft unless the user explicitly authorizes otherwise. Never merge it or disable tests to obtain a green status.
+- See ROADMAP.md for the staged plugin roadmap and validation boundaries.
