@@ -1,9 +1,9 @@
-﻿[2026-12-21 10:15:03] Процесс не может получить доступ к файлу "C:\Users\Magix\Documents\Projects\hermes-agent\.build\local-build\runs\watch-build-20261221-101502-fda26876ad4f.log", так как этот файл используется другим процессом.
+﻿[2026-12-21 10:18:31] Процесс не может получить доступ к файлу "C:\Users\Magix\Documents\Projects\hermes-agent\.build\local-build\runs\watch-build-20261221-101830-968c63383f76.log", так как этот файл используется другим процессом.
 Add-Content : Џа®жҐбб ­Ґ ¬®¦Ґв Ї®«гзЁвм ¤®бвгЇ Є д ©«г "C:\Users\Magix\Documents\Projects\hermes-agent\.build\local-bui
-ld\runs\watch-build-20261221-101502-fda26876ad4f.log", в Є Є Є нв®в д ©« ЁбЇ®«м§гҐвбп ¤агЈЁ¬ Їа®жҐбб®¬.
+ld\runs\watch-build-20261221-101830-968c63383f76.log", в Є Є Є нв®в д ©« ЁбЇ®«м§гҐвбп ¤агЈЁ¬ Їа®жҐбб®¬.
 C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:343 §­ Є:9
 +         Add-Content -LiteralPath $LiveLogPath -Value ("Build failed w ...
 +         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : WriteError: (C:\Users\Magix\...da26876ad4f.log:String) [Add-Content], IOException
+    + CategoryInfo          : WriteError: (C:\Users\Magix\...68c63383f76.log:String) [Add-Content], IOException
     + FullyQualifiedErrorId : GetContentWriterIOError,Microsoft.PowerShell.Commands.AddContentCommand
  
