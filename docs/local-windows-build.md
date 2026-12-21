@@ -91,12 +91,24 @@ root in PowerShell 7:
 The watcher remains in the foreground until Ctrl+C. Every 30 seconds it runs
 `git ls-remote --heads origin refs/heads/feature/autonomous-team-mode`.
 This asks Git for only the remote branch tip SHA; it does not fetch repository
-objects or inspect the working tree. When the SHA changes, the watcher fetches
-that revision and invokes `local-build.ps1`, which performs the safe
-fetch/fast-forward sync, checks, and Desktop build. Dependency installation is
-skipped when the changes since the last successful build do not touch package
-manifests, the pnpm lock/workspace files, `.npmrc`, or `activate.ps1`; if the
-comparison is unavailable, dependencies are installed conservatively.
+objects or inspect the working tree. When the SHA changes, the watcher fetches that revision and compares
+the changed paths with the last attempted revision before invoking
+`local-build.ps1`. Changes confined to `docs/**`, `scripts/**`,
+`.github/**`, and root-level `AGENT.md`, `AGENTS.md`, `README*`,
+`CONTRIBUTING*`, or `CHANGELOG*` files are treated as tooling/documentation
+changes and do not trigger a Desktop product build. All other paths are treated
+as build-relevant by default, so source and configuration changes are not
+silently missed. If the comparison cannot be completed, the watcher runs a
+conservative full build.
+
+The comparison uses `lastAttemptedSha`, not `lastSuccessfulSha`. This is
+intentional: after a failed product build, a docs-only or watcher-script commit
+must not cause the same failing product revision to be rebuilt; a subsequent
+product-code change still triggers a new attempt. Skipped revisions are recorded
+in `.build/local-build/watch-state.json` as the latest attempted revision.
+Dependency installation remains conservative and is skipped only when the
+changes since the last successful build do not touch package manifests, pnpm
+lock/workspace files, `.npmrc`, or `activate.ps1`.
 
 Options:
 
