@@ -7,7 +7,9 @@ param(
     [switch]$Package,
     [switch]$Push,
     [string]$StatusPath = "",
-    [string]$LiveLogPath = ""
+    [string]$LiveLogPath = "",
+    [string]$ErrorLogPath = "",
+    [string]$WatchStatePath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,17 +22,54 @@ $runDir = Join-Path $stateRoot "runs"
 New-Item -ItemType Directory -Force -Path $logDir, $runDir | Out-Null
 $transcriptPath = Join-Path $logDir "transcript-$runId.log"
 if (-not $LiveLogPath) { $LiveLogPath = Join-Path $runDir "build-$runId.log" }
+if (-not $ErrorLogPath) { $ErrorLogPath = Join-Path $runDir "build-$runId.errors.log" }
 if (-not $StatusPath) { $StatusPath = Join-Path $stateRoot "current-build.json" }
 $buildSha = ""
 $script:CurrentBuildStage = "Starting"
+$script:ActiveStage = $null
+$script:StageHistory = New-Object System.Collections.ArrayList
 $script:FailureExitCode = 1
-$script:BuildStartedAt = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
+$script:BuildStartedAt = Get-Date
 
 function Write-BuildLog {
     param([string]$Message)
     $line = "[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Message
     Add-Content -LiteralPath $LiveLogPath -Value $line -Encoding UTF8
     Write-Host $line
+}
+
+function Save-JsonAtomic {
+    param([string]$Path, $Value)
+    $directory = Split-Path -Parent $Path
+    if ($directory -and -not (Test-Path -LiteralPath $directory)) {
+        New-Item -ItemType Directory -Force -Path $directory | Out-Null
+    }
+    $temporaryPath = "$Path.$PID.tmp"
+    $Value | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $temporaryPath -Encoding UTF8
+    Move-Item -LiteralPath $temporaryPath -Destination $Path -Force
+}
+
+function Update-WatchState {
+    if (-not $WatchStatePath) { return }
+    $watchState = [ordered]@{}
+    if (Test-Path -LiteralPath $WatchStatePath) {
+        $existing = Get-Content -LiteralPath $WatchStatePath -Raw | ConvertFrom-Json
+        foreach ($property in $existing.PSObject.Properties) {
+            $watchState[$property.Name] = $property.Value
+        }
+    }
+    $watchState["activeBuild"] = [ordered]@{
+        branch = $Branch
+        commitSha = $buildSha
+        stage = $script:CurrentBuildStage
+        status = if ($script:ActiveStage) { "RUNNING" } else { "STARTING" }
+        stages = @($script:StageHistory.ToArray())
+        currentStage = $script:ActiveStage
+        logPath = $LiveLogPath
+        errorLogPath = $ErrorLogPath
+        updatedAt = (Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz")
+    }
+    Save-JsonAtomic -Path $WatchStatePath -Value $watchState
 }
 
 function Set-BuildStage {
@@ -40,7 +79,36 @@ function Set-BuildStage {
         [string]$Detail = "",
         [int]$ExitCode = 0
     )
+    $now = Get-Date
+    if ($script:ActiveStage -and $script:ActiveStage.name -ne $Stage) {
+        $script:ActiveStage.finishedAt = $now.ToString("yyyy-MM-dd HH:mm:ss zzz")
+        $script:ActiveStage.durationSeconds = [Math]::Round(($now - $script:ActiveStage.startedAtDate).TotalSeconds, 2)
+        $script:ActiveStage.Remove("startedAtDate")
+        [void]$script:StageHistory.Add($script:ActiveStage)
+        $script:ActiveStage = $null
+    }
+    if (-not $script:ActiveStage) {
+        $script:ActiveStage = [ordered]@{
+            name = $Stage
+            detail = $Detail
+            status = "RUNNING"
+            startedAt = $now.ToString("yyyy-MM-dd HH:mm:ss zzz")
+            startedAtDate = $now
+            finishedAt = $null
+            durationSeconds = $null
+            exitCode = $null
+        }
+    }
     $script:CurrentBuildStage = $Stage
+    if ($Status -ne "RUNNING") {
+        $script:ActiveStage.status = $Status
+        $script:ActiveStage.exitCode = $ExitCode
+        $script:ActiveStage.finishedAt = $now.ToString("yyyy-MM-dd HH:mm:ss zzz")
+        $script:ActiveStage.durationSeconds = [Math]::Round(($now - $script:ActiveStage.startedAtDate).TotalSeconds, 2)
+        $script:ActiveStage.Remove("startedAtDate")
+        [void]$script:StageHistory.Add($script:ActiveStage)
+        $script:ActiveStage = $null
+    }
     $snapshot = [ordered]@{
         branch = $Branch
         commitSha = $buildSha
@@ -48,25 +116,22 @@ function Set-BuildStage {
         status = $Status
         detail = $Detail
         exitCode = $ExitCode
-        startedAt = $script:BuildStartedAt
-        updatedAt = (Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz")
+        startedAt = $script:BuildStartedAt.ToString("yyyy-MM-dd HH:mm:ss zzz")
+        updatedAt = $now.ToString("yyyy-MM-dd HH:mm:ss zzz")
         logPath = $LiveLogPath
+        errorLogPath = $ErrorLogPath
         transcriptPath = $transcriptPath
+        stages = @($script:StageHistory.ToArray())
+        currentStage = $script:ActiveStage
     }
-    $statusDirectory = Split-Path -Parent $StatusPath
-    if ($statusDirectory -and -not (Test-Path -LiteralPath $statusDirectory)) {
-        New-Item -ItemType Directory -Force -Path $statusDirectory | Out-Null
-    }
-    $temporaryStatusPath = "$StatusPath.$PID.tmp"
-    $snapshot | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $temporaryStatusPath -Encoding UTF8
-    Move-Item -LiteralPath $temporaryStatusPath -Destination $StatusPath -Force
+    Save-JsonAtomic -Path $StatusPath -Value $snapshot
+    Update-WatchState
     Write-BuildLog ("[{0}] {1}{2}" -f $Status, $Stage, $(if ($Detail) { " — $Detail" } else { "" }))
 }
-
 function Invoke-Checked {
     param([string]$Command, [string[]]$Arguments)
     Write-BuildLog ("> {0} {1}" -f $Command, ($Arguments -join " "))
-    & $Command @Arguments 2>&1 | ForEach-Object {
+    & $Command @Arguments 2>> $ErrorLogPath | ForEach-Object {
         $outputLine = "$_"
         Add-Content -LiteralPath $LiveLogPath -Value $outputLine -Encoding UTF8
         Write-Host $outputLine
@@ -258,6 +323,7 @@ try {
         Write-BuildLog "Branch: $Branch"
         Write-BuildLog "Commit: $buildSha"
         Write-BuildLog "Live log: $LiveLogPath"
+        Write-BuildLog "Error log: $ErrorLogPath"
         Write-BuildLog "Transcript: $transcriptPath"
     } finally {
         Pop-Location
