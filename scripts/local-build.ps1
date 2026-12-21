@@ -60,6 +60,8 @@ function Invoke-Checked {
     }
 }
 
+Start-Transcript -Path $logPath -Force | Out-Null
+
 try {
     Push-Location $repoRoot
     try {
