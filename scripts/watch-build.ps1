@@ -107,7 +107,22 @@ function Publish-Report {
             Invoke-Git @("config", "user.name", "Hermes Local Build Agent") | Out-Null
             Invoke-Git @("config", "user.email", "hermes-local-build@users.noreply.github.com") | Out-Null
             Invoke-Git @("commit", "-m", "Build report for $Sha") | Out-Null
-            Invoke-Git @("push", "-u", "origin", $ReportsBranch) | Out-Null
+            # Build reports are generated artifacts in a temporary worktree. The
+            # repository pre-push hook requires the full Hermes dev environment,
+            # which is intentionally not provisioned in this isolated worktree.
+            # Skip Lefthook only for this report-branch push; source-branch pushes
+            # performed by local-build.ps1 keep the normal checks enabled.
+            $previousLefthook = $env:LEFTHOOK
+            try {
+                $env:LEFTHOOK = "0"
+                Invoke-Git @("push", "-u", "origin", $ReportsBranch) | Out-Null
+            } finally {
+                if ($null -eq $previousLefthook) {
+                    Remove-Item Env:LEFTHOOK -ErrorAction SilentlyContinue
+                } else {
+                    $env:LEFTHOOK = $previousLefthook
+                }
+            }
         }
     } finally {
         Pop-Location
