@@ -323,7 +323,7 @@ function maskQuotedAndCodeSpans(value: string): string {
   const kept: string[] = []
   let fence = ''
 
-  for (const line of value.split('\\n')) {
+  for (const line of value.split(/\r?\n/)) {
     if (fence) {
       // Closing fence rows carry no content; an unterminated fence (a
       // cut-short paste) simply swallows the rest of the message.
@@ -354,10 +354,10 @@ function maskQuotedAndCodeSpans(value: string): string {
 
     // Typographic quotes too: macOS smart-quote substitution rewrites the
     // straight ones as the user types into the composer.
-    kept.push(line.replace(/`[^`\\n]*`/g, mentionsOnly).replace(/["“”][^"“”\\n]*["“”]/g, mentionsOnly))
+    kept.push(line.replace(/`[^`\r\n]*`/g, mentionsOnly).replace(/"[^"\r\n]*"|“[^”\r\n]*”/g, mentionsOnly))
   }
 
-  return kept.join('\\n')
+  return kept.join('\n')
 }
 
 /** #103893: where the stop/halt/pause tokens sit relative to the @tokens —
