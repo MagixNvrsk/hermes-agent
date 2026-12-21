@@ -241,14 +241,18 @@ try {
                     if (-not $installNeeded) { $buildArgs += "-SkipInstall" }
                     $shell = (Get-Process -Id $PID).Path
                     $process = Start-Process -FilePath $shell -ArgumentList $buildArgs -Wait -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
-                    foreach ($capturedPath in @($stdoutPath, $stderrPath)) {
-                        if (Test-Path -LiteralPath $capturedPath) {
-                            $capturedLines = @(Get-Content -LiteralPath $capturedPath)
-                            if ($capturedLines.Count -gt 0) {
-                                Add-Content -LiteralPath $runLog -Value $capturedLines -Encoding UTF8
-                            }
-                            Remove-Item -LiteralPath $capturedPath -Force
+                    # Write-Host output is already represented by stage/live-log entries.
+                    # Append only the child PowerShell error stream to avoid duplicating
+                    # every streamed native command line in the final run log.
+                    if (Test-Path -LiteralPath $stderrPath) {
+                        $capturedErrors = @(Get-Content -LiteralPath $stderrPath)
+                        if ($capturedErrors.Count -gt 0) {
+                            Add-Content -LiteralPath $runLog -Value $capturedErrors -Encoding UTF8
                         }
+                        Remove-Item -LiteralPath $stderrPath -Force
+                    }
+                    if (Test-Path -LiteralPath $stdoutPath) {
+                        Remove-Item -LiteralPath $stdoutPath -Force
                     }
                     $builtSha = (Invoke-Git @("rev-parse", "HEAD")).ToString().Trim()
                     $status = if ($process.ExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
