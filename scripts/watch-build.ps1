@@ -14,7 +14,7 @@ $stateDir = Join-Path $repoRoot ".build\local-build"
 $logsDir = Join-Path $stateDir "watch-logs"
 $runsDir = Join-Path $stateDir "runs"
 $statePath = Join-Path $stateDir "watch-state.json"
-$reportWorktree = Join-Path $stateDir "reports-worktree"
+$reportWorktree = Join-Path $env:TEMP ("hermes-build-reports-" + (Split-Path $repoRoot -Leaf))
 $watchLog = Join-Path $logsDir ("watch-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
 New-Item -ItemType Directory -Force -Path $logsDir, $runsDir | Out-Null
 Start-Transcript -Path $watchLog -Force | Out-Null
