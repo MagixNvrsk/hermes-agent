@@ -135,12 +135,21 @@ function Set-BuildStage {
 function Invoke-Checked {
     param([string]$Command, [string[]]$Arguments)
     Write-BuildLog ("> {0} {1}" -f $Command, ($Arguments -join " "))
-    & $Command @Arguments 2>> $ErrorLogPath | ForEach-Object {
-        $outputLine = "$_"
-        Add-Content -LiteralPath $LiveLogPath -Value $outputLine -Encoding UTF8
-        Write-Host $outputLine
+    # Windows PowerShell 5.1 promotes native stderr records to terminating
+    # errors when ErrorActionPreference is Stop, even if the native exit code is 0.
+    # Keep stderr redirected to the error log and make the exit code authoritative.
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        & $Command @Arguments 2>> $ErrorLogPath | ForEach-Object {
+            $outputLine = "$_"
+            Add-Content -LiteralPath $LiveLogPath -Value $outputLine -Encoding UTF8
+            Write-Host $outputLine
+        }
+        $commandExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousErrorActionPreference
     }
-    $commandExitCode = $LASTEXITCODE
     if ($null -eq $commandExitCode) { $commandExitCode = 1 }
     if ($commandExitCode -ne 0) {
         $script:FailureExitCode = [int]$commandExitCode
@@ -213,7 +222,10 @@ try {
 
             $localBranch = @(& git branch --list $Branch)
             if ($LASTEXITCODE -ne 0) { throw "Could not inspect local branch '$Branch'." }
-            if ($localBranch.Count -eq 0) {
+            $currentBranch = Get-CurrentBranch
+            if ($currentBranch -eq $Branch) {
+                Write-BuildLog "Already on '$Branch'; skipping git switch."
+            } elseif ($localBranch.Count -eq 0) {
                 Invoke-Checked "git" @("switch", "--track", "-c", $Branch, "origin/$Branch")
             } else {
                 Invoke-Checked "git" @("switch", $Branch)
