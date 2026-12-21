@@ -33,6 +33,9 @@ function Write-Status {
 }
 function Invoke-Git {
     param([string[]]$Arguments, [switch]$AllowFailure)
+    # Git writes normal progress messages to stderr (for example, "From https://...").
+    # Keep native stderr non-terminating while capturing it, then trust git exit code.
+    $ErrorActionPreference = "Continue"
     $output = & git @Arguments 2>&1
     $code = $LASTEXITCODE
     if ($code -ne 0 -and -not $AllowFailure) {
