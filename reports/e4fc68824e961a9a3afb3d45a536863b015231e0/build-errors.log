@@ -1,0 +1,71 @@
+﻿C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:131 §­ Є:79
++ ... " -f $Status, $Stage, $(if ($Detail) { " ў?" $Detail" } else { "" }))
++                                                  ~~~~~~~~~~~~~~~~~~~~~~~~
+ЌҐЇаҐ¤ўЁ¤Ґ­­ п «ҐЄбҐ¬  "$Detail" } else { "" }))
+}
+function Invoke-Checked {
+    param([string]$Command, [string[]]$Arguments)
+    Write-BuildLog (">" ў ўла ¦Ґ­ЁЁ Ё«Ё ®ЇҐа в®аҐ.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:131 §­ Є:86
++ ... " -f $Status, $Stage, $(if ($Detail) { " ў?" $Detail" } else { "" }))
++                                                         ~~~~~~~~~~~~~~~~~
+ЌҐЇаҐ¤ўЁ¤Ґ­­ п «ҐЄбҐ¬  "" } else { "" }))
+}
+function Invoke-Checked {
+    param([string]$Command, [string[]]$Arguments)
+    Write-BuildLog ("" ў ўла ¦Ґ­ЁЁ Ё«Ё ®ЇҐа в®аҐ.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:135 §­ Є:28
++     Write-BuildLog ("> {0} {1}" -f $Command, ($Arguments -join " "))
++                            ~
+ЌҐЇаҐ¤ўЁ¤Ґ­­ п «ҐЄбҐ¬  "{" ў ўла ¦Ґ­ЁЁ Ё«Ё ®ЇҐа в®аҐ.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:135 §­ Є:31
++     Write-BuildLog ("> {0} {1}" -f $Command, ($Arguments -join " "))
++                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ЌҐЇаҐ¤ўЁ¤Ґ­­ п «ҐЄбҐ¬  "" -f $Command, ($Arguments -join "" ў ўла ¦Ґ­ЁЁ Ё«Ё ®ЇҐа в®аҐ.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:135 §­ Є:66
++     Write-BuildLog ("> {0} {1}" -f $Command, ($Arguments -join " "))
++                                                                  ~~~
+ЌҐЇаҐ¤ўЁ¤Ґ­­ п «ҐЄбҐ¬  ""))
+    & $Command @Arguments 2>> $ErrorLogPath | ForEach-Object {
+        $outputLine = "" ў ўла ¦Ґ­ЁЁ Ё«Ё ®ЇҐа в®аҐ.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:137 §­ Є:24
++         $outputLine = "$_"
++                        ~~~
+ЌҐЇаҐ¤ўЁ¤Ґ­­ п «ҐЄбҐ¬  "$_"
+        Add-Content -LiteralPath $LiveLogPath -Value $outputLine -Encoding UTF8
+        Write-Host $outputLine
+    }
+    $commandExitCode = $LASTEXITCODE
+    if ($null -eq $commandExitCode) { $commandExitCode = 1 }
+    if ($commandExitCode -ne 0) {
+        $script:FailureExitCode = [int]$commandExitCode
+        throw ("Command" ў ўла ¦Ґ­ЁЁ Ё«Ё ®ЇҐа в®аҐ.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:137 §­ Є:26
++         $outputLine = "$_"
++                          ~
+ЌҐЇаҐ¤ўЁ¤Ґ­­ п «ҐЄбҐ¬  ""
+        Add-Content -LiteralPath $LiveLogPath -Value $outputLine -Encoding UTF8
+        Write-Host $outputLine
+    }
+    $commandExitCode = $LASTEXITCODE
+    if ($null -eq $commandExitCode) { $commandExitCode = 1 }
+    if ($commandExitCode -ne 0) {
+        $script:FailureExitCode = [int]$commandExitCode
+        throw ("" ў ўла ¦Ґ­ЁЁ Ё«Ё ®ЇҐа в®аҐ.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:145 §­ Є:17
++         throw ("Command failed with exit code {0}: {1} {2}" -f $comma ...
++                 ~~~~~~~
+ЌҐЇаҐ¤ўЁ¤Ґ­­ п «ҐЄбҐ¬  "Command" ў ўла ¦Ґ­ЁЁ Ё«Ё ®ЇҐа в®аҐ.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:177 §­ Є:86
++ ... ified Windows package: $($latest.FullName) ($($latest.Length) bytes)"
++                                                                   ~~~~~
+ЌҐЇаҐ¤ўЁ¤Ґ­­ п «ҐЄбҐ¬  "bytes" ў ўла ¦Ґ­ЁЁ Ё«Ё ®ЇҐа в®аҐ.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:177 §­ Є:85
++ ... ified Windows package: $($latest.FullName) ($($latest.Length) bytes)"
++                                                                  ~
+ЋвбгвбвўгҐв § Єалў ойЁ© §­ Є ")" ў ўла ¦Ґ­ЁЁ.
+‚л¤ ­л б®®ЎйҐ­Ёп ­Ґ ®Ў® ўбҐе ®иЁЎЄ е бЁ­в ЄбЁзҐбЄ®Ј®  ­ «Ё§ .  €бЇа ўмвҐ ЇҐаҐзЁб«Ґ­­лҐ ў б®®ЎйҐ­Ёпе ®иЁЎЄЁ Ё Ї®ўв®аЁвҐ 
+Ї®ЇлвЄг.
+    + CategoryInfo          : ParserError: (:) [], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : UnexpectedToken
+ 

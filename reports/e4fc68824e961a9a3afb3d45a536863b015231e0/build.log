@@ -1,0 +1,3 @@
+﻿The child PowerShell process exited before creating the live build log.
+The watcher generated this diagnostic placeholder so the failure report can still be published.
+See build-errors.log for the captured startup or parser errors.
