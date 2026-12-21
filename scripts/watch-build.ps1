@@ -130,7 +130,7 @@ try {
                     $runStamp = Get-Date -Format "yyyyMMdd-HHmmss"
                     $runLog = Join-Path $runsDir ("watch-build-$runStamp-$($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))).log")
                     $reportPath = Join-Path $runsDir ("watch-report-$runStamp.md")
-                    $buildArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $buildScript, "-Branch", $Branch)
+                    $buildArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"{0}"' -f $buildScript), "-Branch", $Branch)
                     if ($Package) { $buildArgs += "-Package" }
                     $shell = (Get-Process -Id $PID).Path
                     $process = Start-Process -FilePath $shell -ArgumentList $buildArgs -Wait -PassThru -RedirectStandardOutput $runLog -RedirectStandardError ($runLog + ".stderr")
