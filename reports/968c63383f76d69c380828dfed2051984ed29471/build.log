@@ -1,0 +1,6 @@
+﻿[2026-12-21 10:19:21] Watcher starting local-build.ps1 for 968c63383f76d69c380828dfed2051984ed29471
+[2026-12-21 10:19:22] [RUNNING] Git synchronization - Checking feature/autonomous-team-mode and fetching GitHub changes
+[2026-12-21 10:19:22] > git fetch --prune origin
+[2026-12-21 10:19:23] > git switch feature/autonomous-team-mode
+[2026-12-21 10:19:23] [FAILED] Git synchronization - Already on 'feature/autonomous-team-mode'
+[2026-12-21 10:19:23 +03:00] Child PowerShell exited with code 0, but its final build status was not a completed SUCCESS (status='FAILED', stage='Git synchronization').
