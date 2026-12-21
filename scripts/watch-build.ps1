@@ -223,14 +223,32 @@ try {
                     $runStamp = Get-Date -Format "yyyyMMdd-HHmmss"
                     $runLog = Join-Path $runsDir ("watch-build-$runStamp-$($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))).log")
                     $reportPath = Join-Path $runsDir ("watch-report-$runStamp.md")
-                    $buildArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"{0}"' -f $buildScript), "-Branch", $Branch)
+                    $statusPath = Join-Path $stateDir "current-build.json"
+                    $stdoutPath = $runLog + ".stdout"
+                    $stderrPath = $runLog + ".stderr"
+                    $initialStatus = [ordered]@{
+                        branch = $Branch
+                        commitSha = $remoteSha
+                        stage = "Starting"
+                        status = "RUNNING"
+                        detail = "Watcher launched local-build.ps1"
+                        updatedAt = (Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz")
+                        logPath = $runLog
+                    }
+                    $initialStatus | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $statusPath -Encoding UTF8
+                    $buildArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"{0}"' -f $buildScript), "-Branch", $Branch, "-StatusPath", ('"{0}"' -f $statusPath), "-LiveLogPath", ('"{0}"' -f $runLog))
                     if ($Package) { $buildArgs += "-Package" }
                     if (-not $installNeeded) { $buildArgs += "-SkipInstall" }
                     $shell = (Get-Process -Id $PID).Path
-                    $process = Start-Process -FilePath $shell -ArgumentList $buildArgs -Wait -PassThru -RedirectStandardOutput $runLog -RedirectStandardError ($runLog + ".stderr")
-                    if (Test-Path ($runLog + ".stderr")) {
-                        Get-Content -Raw ($runLog + ".stderr") | Add-Content -Path $runLog
-                        Remove-Item ($runLog + ".stderr") -Force
+                    $process = Start-Process -FilePath $shell -ArgumentList $buildArgs -Wait -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+                    foreach ($capturedPath in @($stdoutPath, $stderrPath)) {
+                        if (Test-Path -LiteralPath $capturedPath) {
+                            $capturedLines = @(Get-Content -LiteralPath $capturedPath)
+                            if ($capturedLines.Count -gt 0) {
+                                Add-Content -LiteralPath $runLog -Value $capturedLines -Encoding UTF8
+                            }
+                            Remove-Item -LiteralPath $capturedPath -Force
+                        }
                     }
                     $builtSha = (Invoke-Git @("rev-parse", "HEAD")).ToString().Trim()
                     $status = if ($process.ExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
@@ -253,6 +271,17 @@ try {
 Full log: build.log
 "@
                     Set-Content -Path $reportPath -Value $report -Encoding utf8
+                    $finalStatus = [ordered]@{
+                        branch = $Branch
+                        commitSha = $builtSha
+                        stage = if ($process.ExitCode -eq 0) { "Completed" } else { "Failed" }
+                        status = if ($process.ExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
+                        detail = "Build process exited with code $($process.ExitCode)"
+                        updatedAt = $now
+                        logPath = $runLog
+                        reportPath = $reportPath
+                    }
+                    $finalStatus | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $statusPath -Encoding UTF8
                     $state.lastAttemptedSha = if ($process.ExitCode -eq 0) { $builtSha } else { $remoteSha }
                     if ($process.ExitCode -eq 0) { $state.lastSuccessfulSha = $builtSha }
                     $state.lastRunAt = $now
