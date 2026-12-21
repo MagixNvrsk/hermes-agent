@@ -26,6 +26,7 @@ if (-not $ErrorLogPath) { $ErrorLogPath = Join-Path $runDir "build-$runId.errors
 if (-not $StatusPath) { $StatusPath = Join-Path $stateRoot "current-build.json" }
 $buildSha = ""
 $script:CurrentBuildStage = "Starting"
+$script:BuildStatus = "STARTING"
 $script:ActiveStage = $null
 $script:StageHistory = New-Object System.Collections.ArrayList
 $script:FailureExitCode = 1
@@ -62,7 +63,7 @@ function Update-WatchState {
         branch = $Branch
         commitSha = $buildSha
         stage = $script:CurrentBuildStage
-        status = if ($script:ActiveStage) { "RUNNING" } else { "STARTING" }
+        status = $script:BuildStatus
         stages = @($script:StageHistory.ToArray())
         currentStage = $script:ActiveStage
         logPath = $LiveLogPath
@@ -100,6 +101,7 @@ function Set-BuildStage {
         }
     }
     $script:CurrentBuildStage = $Stage
+    $script:BuildStatus = $Status
     if ($Status -ne "RUNNING") {
         $script:ActiveStage.status = $Status
         $script:ActiveStage.exitCode = $ExitCode
