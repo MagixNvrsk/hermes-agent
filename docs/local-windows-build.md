@@ -64,20 +64,32 @@ The default flow is deliberately conservative:
 9. With `-Push`, pushes the current branch only after all requested checks and
    builds succeed. It does not create commits or upload build artifacts.
 
-The script writes a live, stage-by-stage status snapshot to
-`.build/local-build/current-build.json` and streams command output to a
-dedicated run log under `.build/local-build/runs/`. PowerShell's transcript
-is kept separately under `.build/local-build/logs/` so output is not duplicated
-when the script is run directly. Both paths are included in the status snapshot.
-The status file is updated at each stage transition and ends with `SUCCESS`
-or `FAILED`, including the current stage, commit SHA, exit code, timestamps,
-live-log path, and transcript path. While a build is running, inspect it with:
+The build monitor maintains three live artifacts under `.build/local-build/`:
+
+- `current-build.json`: current stage, status, commit SHA, stage history and
+  elapsed time for the active stage.
+- `runs/build-<run-id>.log`: complete stdout/build log, appended as output
+  arrives rather than after the child process exits.
+- `runs/build-<run-id>.errors.log`: stderr and PowerShell error output,
+  separate from the complete log.
+
+PowerShell's transcript is kept separately under `logs/`. The standalone
+build script updates `current-build.json` at each stage transition. When
+launched by `watch-build.ps1`, it also updates `watch-state.json` at every
+transition, preserving the watcher's polling state. Stage history records
+start/end timestamps, result and duration in seconds. The final state is
+`SUCCESS` or `FAILED` and includes the log/error-log paths.
+
+Inspect the live monitor and logs with:
 
 ```powershell
 Get-Content .build/local-build/current-build.json
-$runLog = Get-ChildItem .build/local-build/runs/build-*.log |
+Get-Content .build/local-build/watch-state.json
+$runLog = Get-ChildItem .build/local-build/runs/*.log |
+    Where-Object { $_.Name -notlike "*.errors.log" } |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 Get-Content $runLog.FullName -Tail 40 -Wait
+Get-Content ([System.IO.Path]::ChangeExtension($runLog.FullName, ".errors.log")) -Tail 40
 ```
 
 Build products remain in the repository's existing Desktop build/output
@@ -172,8 +184,11 @@ fetch or either comparison fails, the report remains pending and is retried
 during the next polling cycle.
 
 The report includes the detected and built commit SHAs, result, exit code,
-timestamp, and machine name. The full captured build output is stored alongside
-it. Watcher logs and working state remain under `.build/local-build/`.
+total duration, per-stage duration/result table, timestamp, and machine name.
+It links to the full `build.log` and separate `build-errors.log`; all three
+artifacts are published to `build-reports/reports/<sha>/` and verified against
+the remote branch before publication is acknowledged. Watcher logs and working
+state remain under `.build/local-build/`.
 
 The watcher does not run as a Windows service and does not start automatically
 after reboot; keep its PowerShell window open while you want continuous builds.
