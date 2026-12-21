@@ -67,7 +67,9 @@ inspect it with:
 
 ```powershell
 Get-Content .build/local-build/current-build.json
-Get-Content .build/local-build/runs/<current-run>.log -Tail 40 -Wait
+$runLog = Get-ChildItem .build/local-build/runs/watch-build-*.log |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+Get-Content $runLog.FullName -Tail 40 -Wait
 ```
 
 Build products remain in the repository's existing Desktop build/output
