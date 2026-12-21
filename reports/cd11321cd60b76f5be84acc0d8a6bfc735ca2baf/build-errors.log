@@ -1,0 +1,6 @@
+﻿[2026-12-21 10:21:28] Already on 'feature/autonomous-team-mode'
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1 : Already on 'feature/autonomous-team-mode'
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,local-build.ps1
+ 
+Child PowerShell exited with code 0, but its final build status was not a completed SUCCESS (status='FAILED', stage='Git synchronization').
