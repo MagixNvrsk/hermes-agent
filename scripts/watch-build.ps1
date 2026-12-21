@@ -30,10 +30,10 @@ function Invoke-Git {
     if ($code -ne 0 -and -not $AllowFailure) {
         throw "git $($Arguments -join ' ') failed ($code): $($output -join [Environment]::NewLine)"
     }
-    return ,@($output)
+    return $output
 }
 function Get-RemoteHead {
-    $lines = Invoke-Git @("ls-remote", "--heads", "origin", "refs/heads/$Branch")
+    $lines = @(Invoke-Git @("ls-remote", "--heads", "origin", "refs/heads/$Branch"))
     if ($lines.Count -eq 0 -or -not "$($lines[0])".Trim()) { return $null }
     $fields = "$($lines[0])".Trim() -split '\s+'
     if ($fields.Count -lt 2 -or $fields[1] -ne "refs/heads/$Branch") {
@@ -83,7 +83,7 @@ function Publish-Report {
         Copy-Item -Force $ReportPath (Join-Path $destination "build-report.md")
         Copy-Item -Force $LogPath (Join-Path $destination "build.log")
         Invoke-Git @("add", "reports/$Sha/build-report.md", "reports/$Sha/build.log") | Out-Null
-        $changes = Invoke-Git @("status", "--porcelain")
+        $changes = @(Invoke-Git @("status", "--porcelain"))
         if ($changes.Count -gt 0) {
             Invoke-Git @("config", "user.name", "Hermes Local Build Agent") | Out-Null
             Invoke-Git @("config", "user.email", "hermes-local-build@users.noreply.github.com") | Out-Null
