@@ -1,0 +1,7 @@
+﻿[2026-12-21 10:36:12] Watcher starting local-build.ps1 for 13876da5a420e58130d8064eda650d1acbdc0633
+[2026-12-21 10:36:13] [RUNNING] Git synchronization - Checking feature/autonomous-team-mode and fetching GitHub changes
+[2026-12-21 10:36:13] > git fetch --prune origin
+[2026-12-21 10:36:14] Already on 'feature/autonomous-team-mode'; skipping git switch.
+[2026-12-21 10:36:14] Local branch is up to date with origin/feature/autonomous-team-mode.
+[2026-12-21 10:36:15] [RUNNING] Environment setup - Activating the repository-pinned Hermes toolchain
+[2026-12-21 10:36:15 +03:00] Child PowerShell exited with code 0, but its final build status was not a completed SUCCESS (status='RUNNING', stage='Environment setup').
