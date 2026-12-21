@@ -127,6 +127,71 @@ try {
                     Write-Status "Remote branch origin/$Branch was not found; retrying." Yellow
                 } elseif (($firstCheck -and $RunImmediately) -or $remoteSha -ne $state.lastAttemptedSha) {
                     Write-Status "New revision detected: $remoteSha" Cyan
+                    Invoke-Git @("fetch", "origin", $Branch) | Out-Null
+                    $installNeeded = $true
+                    if ($state.lastSuccessfulSha -and $state.lastSuccessfulSha -ne $remoteSha) {
+                        $changedFiles = @(Invoke-Git @("diff", "--name-only", "$($state.lastSuccessfulSha)..$remoteSha"))
+                        $dependencyFiles = @($changedFiles | Where-Object { $_ -match '(^|/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc) Join-Path $runsDir ("watch-build-$runStamp-$($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))).log")
+                    $reportPath = Join-Path $runsDir ("watch-report-$runStamp.md")
+                    $buildArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"{0}"' -f $buildScript), "-Branch", $Branch)
+                    if ($Package) { $buildArgs += "-Package" }
+                    if (-not $installNeeded) { $buildArgs += "-SkipInstall" }
+                    $shell = (Get-Process -Id $PID).Path
+                    $process = Start-Process -FilePath $shell -ArgumentList $buildArgs -Wait -PassThru -RedirectStandardOutput $runLog -RedirectStandardError ($runLog + ".stderr")
+                    if (Test-Path ($runLog + ".stderr")) {
+                        Get-Content -Raw ($runLog + ".stderr") | Add-Content -Path $runLog
+                        Remove-Item ($runLog + ".stderr") -Force
+                    }
+                    $builtSha = (Invoke-Git @("rev-parse", "HEAD"))[0].ToString().Trim()
+                    $status = if ($process.ExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
+                    $now = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
+                    $report = @"
+# Hermes local build report
+
+- Result: **$status**
+- Branch: $Branch
+- Detected remote SHA: $remoteSha
+- Built local SHA: $builtSha
+- Build finished: $now
+- Exit code: $($process.ExitCode)
+- Machine: $env:COMPUTERNAME
+- Package requested: $([bool]$Package)
+- Dependency install: $(if ($installNeeded) { "performed" } else { "skipped; dependency manifests unchanged" })
+
+## Build output
+
+Full log: build.log
+"@
+                    Set-Content -Path $reportPath -Value $report -Encoding utf8
+                    $state.lastAttemptedSha = if ($process.ExitCode -eq 0) { $builtSha } else { $remoteSha }
+                    if ($process.ExitCode -eq 0) { $state.lastSuccessfulSha = $builtSha }
+                    $state.lastRunAt = $now
+                    $state.lastExitCode = $process.ExitCode
+                    $state.pendingReport = @{ sha = $remoteSha; reportPath = $reportPath; logPath = $runLog }
+                    Save-State $state
+                    try {
+                        Publish-Report -Sha $remoteSha -ReportPath $reportPath -LogPath $runLog
+                        $state.pendingReport = $null
+                        Save-State $state
+                        $color = if ($process.ExitCode -eq 0) { [ConsoleColor]::Green } else { [ConsoleColor]::Red }
+                        Write-Status "Build $status. Report published to $ReportsBranch/reports/$remoteSha/." $color
+                    } catch {
+                        Write-Status "Build $status, report publication will be retried: $($_.Exception.Message)" Red
+                    }
+                } else {
+                    Write-Status "No source changes ($($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))))."
+                }
+            } catch {
+                Write-Status "Polling/build error: $($_.Exception.Message)" Red
+            }
+            $firstCheck = $false
+            Start-Sleep -Seconds $PollSeconds
+        }
+    } finally { Pop-Location }
+} finally { Stop-Transcript | Out-Null }
+ -or $_ -eq "activate.ps1" })
+                        $installNeeded = ($dependencyFiles.Count -gt 0)
+                    }
                     $runStamp = Get-Date -Format "yyyyMMdd-HHmmss"
                     $runLog = Join-Path $runsDir ("watch-build-$runStamp-$($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))).log")
                     $reportPath = Join-Path $runsDir ("watch-report-$runStamp.md")
