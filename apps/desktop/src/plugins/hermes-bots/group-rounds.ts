@@ -669,7 +669,7 @@ async function runAutonomousTeamLoop(
 
   if (!developer || !tester || !reviewer || new Set([team.developer, team.tester, team.reviewer]).size !== 3) {
     updateGroupChat(context.group, room => {
-      if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, status: 'failed', activeRole: undefined }
+      if (room.autonomousTeam) { room.autonomousTeam = { ...room.autonomousTeam, status: 'failed', activeRole: undefined } }
       return room
     })
     recordGroupActivity(context.group, {
@@ -698,7 +698,7 @@ async function runAutonomousTeamLoop(
         entry.member === groupMemberKey(member) &&
         entry.status === 'completed'
     )
-    if (!handoff) return ''
+    if (!handoff) { return '' }
     const threadLog = (($groupChats.get()[context.group] || {}).log || []).filter(
       (entry: GroupMessage) => groupThreadOf(entry) === context.thread
     )
@@ -767,7 +767,7 @@ async function runAutonomousTeamLoop(
         )
         // A crash between completing a handoff and advancing activeRole
         // must continue with the following role, not repeat completed work.
-        if (lastHandoff?.status === 'completed') firstStageIndex = Math.min(activeIndex + 1, stages.length)
+        if (lastHandoff?.status === 'completed') { firstStageIndex = Math.min(activeIndex + 1, stages.length) }
       }
     }
 
@@ -777,7 +777,7 @@ async function runAutonomousTeamLoop(
       const stage = stages[stageIndex]
       if (!context.binding.isLive() || !context.isCurrent()) {
         updateGroupChat(context.group, room => {
-          if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
+          if (room.autonomousTeam) { room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined } }
           return room
         })
         return 'cancelled'
@@ -795,7 +795,7 @@ async function runAutonomousTeamLoop(
       // into a session that the gateway still reports as in-flight.
       if (!(await harvestGroupRoundMembers(context))) {
         updateGroupChat(context.group, room => {
-          if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
+          if (room.autonomousTeam) { room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined } }
           return room
         })
         return 'cancelled'
@@ -835,7 +835,7 @@ async function runAutonomousTeamLoop(
                 entry.role === priorHandoff.role && entry.iteration === priorHandoff.iteration &&
                 entry.startedAt === priorHandoff.startedAt
               )
-              if (index >= 0) handoffs[index] = { ...handoffs[index], status: 'completed', finishedAt: Date.now() }
+              if (index >= 0) { handoffs[index] = { ...handoffs[index], status: 'completed', finishedAt: Date.now() } }
               room.autonomousTeam = { ...room.autonomousTeam, handoffs }
             }
             return room
@@ -890,7 +890,7 @@ async function runAutonomousTeamLoop(
       if (!context.binding.isLive() || !context.isCurrent()) {
         finishHandoff('cancelled')
         updateGroupChat(context.group, room => {
-          if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
+          if (room.autonomousTeam) { room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined } }
           return room
         })
         return 'cancelled'
@@ -924,7 +924,7 @@ async function runAutonomousTeamLoop(
   }
 
   updateGroupChat(context.group, room => {
-    if (room.autonomousTeam) room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined }
+    if (room.autonomousTeam) { room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined } }
     return room
   })
   return 'cancelled'
@@ -975,7 +975,7 @@ export async function runGroupChatRounds(group: string, members: GroupMember[], 
     const autonomousTeam = ($groupChats.get()[group] || {}).autonomousTeam
     if (autonomousTeam?.enabled) {
       const outcome = await runAutonomousTeamLoop(context, autonomousTeam)
-      if (outcome === 'failed') exitKind = 'capped'
+      if (outcome === 'failed') { exitKind = 'capped' }
       return
     }
 
@@ -1179,7 +1179,7 @@ export function resumeAutonomousTeam(group: string, members: GroupMember[]): boo
   const room = $groupChats.get()[group]
   const team = room?.autonomousTeam
   const thread = team?.lastThread
-  if (!team?.enabled || team.status !== 'running' || room?.running || !thread || !members.length) return false
+  if (!team?.enabled || team.status !== 'running' || room?.running || !thread || !members.length) { return false }
 
   appendGroupChatEntry(
     group,
@@ -1196,7 +1196,7 @@ export function resumeAutonomousTeam(group: string, members: GroupMember[]): boo
  * through the same mention resolver as ordinary room messages). */
 function handleAutonomousTeamCommand(group: string, members: GroupMember[], text: string): boolean {
   const command = String(text || '').trim()
-  if (!/^!team(?:\s|$)/i.test(command)) return false
+  if (!/^!team(?:\s|$)/i.test(command)) { return false }
 
   const action = command.slice('!team'.length).trim()
   if (/^(off|stop)$/i.test(action)) {
@@ -1275,7 +1275,7 @@ export function sendToGroupChat(
   if (group.startsWith('canonical:')) {throw new Error('This group chat runs on its gateway')}
   const trimmed = String(text || '').trim()
 
-  if (handleAutonomousTeamCommand(group, members, trimmed)) return null
+  if (handleAutonomousTeamCommand(group, members, trimmed)) { return null }
 
   if (rejectGroupSlashCommand(trimmed)) {
     return null
