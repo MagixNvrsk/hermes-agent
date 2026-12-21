@@ -1,0 +1,66 @@
+
+> git fetch --prune origin
+
+> git switch feature/autonomous-team-mode
+Your branch is behind 'origin/feature/autonomous-team-mode' by 2 commits, and can be fast-forwarded.
+  (use "git pull" to update your local branch)
+GitHub has 2 new commit(s); fast-forwarding local branch...
+
+> git merge --ff-only origin/feature/autonomous-team-mode
+Updating c837963ee9..7f864b4461
+Fast-forward
+ docs/local-windows-build.md |  5 ++++-
+ scripts/watch-build.ps1     | 17 ++++++++++++++++-
+ 2 files changed, 20 insertions(+), 2 deletions(-)
+
+Preparing the pinned Hermes development environment...
+
+Hermes Agent Setup
+
+pinned uv found: uv 0.13.5 (46776a95d 2026-10-21 x86_64-pc-windows-msvc)
+Installing python + tools + dependencies via pm (hash-verified via uv.lock)...
+(first run on a fresh checkout can take 1-5 minutes)
+✓ ffmpeg
+✓ node
+✓ npm
+✓ pnpm
+✓ python
+✓ ripgrep
+✓ just
+✓ venv
+✓ test environment
+✓ chromium
+✓ cua-driver
+Tools + dependencies installed (hash-verified via pm + uv.lock)
+
+> pnpm install --frozen-lockfile
+Scope: all 8 workspace projects
+. preinstall$ node -e "const ua=(process.env.npm_config_user_agent||'').split(' ')[0];let pin,why;try{pin=require('./pm/lock.json').packages.pnpm.version}catch(e){why=e.code||e.message}if(typeof pin==='string'&&ua==='pnpm/'+pin)process.exit(0);console.error(typeof pin==='string'?'This repository installs with pnpm '+pin+' (pm/lock.json), found '+(ua||'no user agent')+': source ./activate (PowerShell: . ./activate.ps1) provides it, then run pnpm install --frozen-lockfile':'pm/lock.json pins no pnpm'+(why?' ('+why+')':'')+': restore it from git');process.exit(1)"
+. preinstall: Done
+✓ Lockfile passes supply-chain policies (verified 2m ago)
+Lockfile is up to date, resolution step is skipped
+Done in 211ms using pnpm v12.15.0
+
+> pnpm --dir apps/desktop run typecheck
+Already on 'feature/autonomous-team-mode'
+cpython-3.14-windows-x86_64-none is already installed
+$ node scripts/typecheck.mjs
+[typecheck:renderer]
+src/plugins/hermes-bots/group-autonomous-team-status.test.tsx(48,65): error TS2339: Property 'toBeDisabled' does not exist on type 'Assertion<HTMLElement>'.
+src/plugins/hermes-bots/group-autonomous-team-status.test.tsx(73,65): error TS2339: Property 'toBeDisabled' does not exist on type 'Assertion<HTMLElement>'.
+src/plugins/hermes-bots/group-autonomous-team-status.test.tsx(74,65): error TS2339: Property 'toBeDisabled' does not exist on type 'Assertion<HTMLElement>'.
+src/plugins/hermes-bots/group-chat-record.ts(5,3): error TS2322: Type '{ log: GroupMessage[]; autonomousTeam?: GroupAutonomousTeam | undefined; holdDetection: boolean; heldMessages: Record<string, string[]>; ... 13 more ...; syncRevision: number; }' is not assignable to type 'DurableGroupChat'.
+  Property 'autonomousTeam' is optional in type '{ log: GroupMessage[]; autonomousTeam?: GroupAutonomousTeam | undefined; holdDetection: boolean; heldMessages: Record<string, string[]>; ... 13 more ...; syncRevision: number; }' but required in type 'DurableGroupChat'.
+src/plugins/hermes-bots/group-chat-record.ts(30,3): error TS2322: Type '{ log: GroupMessage[]; autonomousTeam?: GroupAutonomousTeam | undefined; holdDetection: boolean; heldMessages: Record<string, string[]>; ... 13 more ...; syncRevision: number; }' is not assignable to type 'DurableGroupChat'.
+  Property 'autonomousTeam' is optional in type '{ log: GroupMessage[]; autonomousTeam?: GroupAutonomousTeam | undefined; holdDetection: boolean; heldMessages: Record<string, string[]>; ... 13 more ...; syncRevision: number; }' but required in type 'DurableGroupChat'.
+src/plugins/hermes-bots/group-test-utils.ts(28,14): error TS2741: Property 'autonomousTeam' is missing in type '{ log: { id: string; thread: string; at: number; from: { kind: "user"; name: string; }; text: string; }[]; holdDetection: false; heldMessages: { alpha: string[]; }; watermarks: { 't1::alpha': number; }; sessions: { alpha: string; }; sessionOwners: { alpha: { name: string; connectionId: string; }; }; ... 10 more ...;...' but required in type 'DurableGroupChat'.
+[ELIFECYCLE] Command failed with exit code 1.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1 : Command failed with exit code 1: pnpm --dir ap
+ps/desktop run typecheck
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:123 знак:5
++     Write-Error $_
++     ~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,local-build.ps1
+ 
+
