@@ -42,15 +42,19 @@ From the repository root in PowerShell:
 
 The default flow is deliberately conservative:
 
-1. Refuses to synchronize if the worktree has uncommitted changes.
-2. Fetches from `origin` and uses `git pull --ff-only`; it never resets,
-   rebases, force-pushes, or overwrites local commits.
-3. Activates the repository-pinned Hermes development environment.
-4. Runs `pnpm install --frozen-lockfile`.
-5. Runs Desktop typecheck, UI tests, and Electron platform tests.
-6. Runs the Desktop production build.
-7. With `-Package`, runs the Windows MSIX packaging command.
-8. With `-Push`, pushes the current branch only after all requested checks and
+1. Fetches the latest refs from `origin` before starting the build.
+2. Compares the selected local branch with its GitHub counterpart. If GitHub
+   is ahead, fast-forwards the local branch; if both are equal, no sync is
+   needed; if local is ahead, keeps the local commits without pulling.
+3. Refuses to switch or update when the worktree has uncommitted changes.
+   If local and remote have diverged, stops and asks for manual resolution;
+   it never resets, rebases, force-pushes, or overwrites local commits.
+4. Activates the repository-pinned Hermes development environment.
+5. Runs `pnpm install --frozen-lockfile`.
+6. Runs Desktop typecheck, UI tests, and Electron platform tests.
+7. Runs the Desktop production build.
+8. With `-Package`, runs the Windows MSIX packaging command.
+9. With `-Push`, pushes the current branch only after all requested checks and
    builds succeed. It does not create commits or upload build artifacts.
 
 Logs are written under `.build/local-build/logs/`. Build products remain in
