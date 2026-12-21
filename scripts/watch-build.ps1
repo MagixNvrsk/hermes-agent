@@ -104,11 +104,24 @@ try {
         }
         if (-not (Test-Path $buildScript)) { throw "Build script not found: $buildScript" }
         $state = Read-State
+        if (-not $state.ContainsKey("pendingReport")) { $state.pendingReport = $null }
         Write-Status "Watching origin/$Branch every $PollSeconds seconds. Reports branch: $ReportsBranch." Cyan
         Write-Status "Press Ctrl+C to stop the watcher."
         $firstCheck = $true
         while ($true) {
             try {
+                if ($state.pendingReport) {
+                    try {
+                        Publish-Report -Sha $state.pendingReport.sha -ReportPath $state.pendingReport.reportPath -LogPath $state.pendingReport.logPath
+                        Write-Status "Previously pending report published for $($state.pendingReport.sha)." Green
+                        $state.pendingReport = $null
+                        Save-State $state
+                    } catch {
+                        Write-Status "Report publication still pending: $($_.Exception.Message)" Red
+                        Start-Sleep -Seconds $PollSeconds
+                        continue
+                    }
+                }
                 $remoteSha = Get-RemoteHead
                 if (-not $remoteSha) {
                     Write-Status "Remote branch origin/$Branch was not found; retrying." Yellow
@@ -145,17 +158,20 @@ try {
 Full log: build.log
 "@
                     Set-Content -Path $reportPath -Value $report -Encoding utf8
-                    $state.lastAttemptedSha = $builtSha
+                    $state.lastAttemptedSha = if ($process.ExitCode -eq 0) { $builtSha } else { $remoteSha }
                     if ($process.ExitCode -eq 0) { $state.lastSuccessfulSha = $builtSha }
                     $state.lastRunAt = $now
                     $state.lastExitCode = $process.ExitCode
+                    $state.pendingReport = @{ sha = $remoteSha; reportPath = $reportPath; logPath = $runLog }
                     Save-State $state
                     try {
-                        Publish-Report -Sha $builtSha -ReportPath $reportPath -LogPath $runLog
+                        Publish-Report -Sha $remoteSha -ReportPath $reportPath -LogPath $runLog
+                        $state.pendingReport = $null
+                        Save-State $state
                         $color = if ($process.ExitCode -eq 0) { [ConsoleColor]::Green } else { [ConsoleColor]::Red }
-                        Write-Status "Build $status. Report published to $ReportsBranch/reports/$builtSha/." $color
+                        Write-Status "Build $status. Report published to $ReportsBranch/reports/$remoteSha/." $color
                     } catch {
-                        Write-Status "Build $status, but report publication failed: $($_.Exception.Message)" Red
+                        Write-Status "Build $status, report publication will be retried: $($_.Exception.Message)" Red
                     }
                 } else {
                     Write-Status "No source changes ($($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))))."
