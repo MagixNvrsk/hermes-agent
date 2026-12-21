@@ -1,0 +1,260 @@
+
+> git fetch --prune origin
+
+> git switch feature/autonomous-team-mode
+Your branch is up to date with 'origin/feature/autonomous-team-mode'.
+Local repository is up to date with origin/feature/autonomous-team-mode.
+
+Preparing the pinned Hermes development environment...
+
+Hermes Agent Setup
+
+pinned uv found: uv 0.13.5 (46776a95d 2026-10-21 x86_64-pc-windows-msvc)
+Installing python + tools + dependencies via pm (hash-verified via uv.lock)...
+(first run on a fresh checkout can take 1-5 minutes)
+✓ ffmpeg
+✓ node
+✓ npm
+✓ pnpm
+✓ python
+✓ ripgrep
+✓ just
+✓ venv
+✓ test environment
+✓ chromium
+  cua-driver:  15.6%  5.0 MiB / 31.9 MiB
+  cua-driver:  31.3%  10.0 MiB / 31.9 MiB
+  cua-driver:  46.9%  15.0 MiB / 31.9 MiB
+  cua-driver:  62.5%  19.9 MiB / 31.9 MiB
+  cua-driver:  75.1%  23.9 MiB / 31.9 MiB
+  cua-driver:  90.6%  28.9 MiB / 31.9 MiB
+  cua-driver: 100.0%  31.9 MiB / 31.9 MiB
+  cua-driver: 100.0%  31.9 MiB / 31.9 MiB
+  cua-driver: unpacking
+✓ cua-driver
+Tools + dependencies installed (hash-verified via pm + uv.lock)
+
+> pnpm install --frozen-lockfile
+Scope: all 8 workspace projects
+. preinstall$ node -e "const ua=(process.env.npm_config_user_agent||'').split(' ')[0];let pin,why;try{pin=require('./pm/lock.json').packages.pnpm.version}catch(e){why=e.code||e.message}if(typeof pin==='string'&&ua==='pnpm/'+pin)process.exit(0);console.error(typeof pin==='string'?'This repository installs with pnpm '+pin+' (pm/lock.json), found '+(ua||'no user agent')+': source ./activate (PowerShell: . ./activate.ps1) provides it, then run pnpm install --frozen-lockfile':'pm/lock.json pins no pnpm'+(why?' ('+why+')':'')+': restore it from git');process.exit(1)"
+. preinstall: Done
+? Verifying lockfile against supply-chain policies (1253 entries)...
+Update available! 12.15.0 → 12.30.1.
+Changelog: https://pnpm.io/v/12.30.1
+To update, run: Invoke-WebRequest https://get.pnpm.io/install.ps1 -UseBasicParsing | Invoke-Expression
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: C:\Users\Magix\AppData\Local\pnpm\store\v11
+  Virtual store is at:             node_modules/.pnpm
+Downloading @oxlint-tsgolint/win32-x64@7.0.2009: 0.00 B/8.15 MB
+[WARN] Tarball download average speed 35 KiB/s (size 43 KiB) is below 50 KiB/s: https://registry.npmjs.org/@typescript-eslint/utils/-/utils-8.74.0.tgz (GET)
+[WARN] Tarball download average speed 28 KiB/s (size 36 KiB) is below 50 KiB/s: https://registry.npmjs.org/lz-string/-/lz-string-1.5.0.tgz (GET)
+[WARN] Tarball download average speed 42 KiB/s (size 57 KiB) is below 50 KiB/s: https://registry.npmjs.org/dom-accessibility-api/-/dom-accessibility-api-0.5.16.tgz (GET)
+Progress: resolved 1128, reused 0, downloaded 126, added 112
+Downloading @oxlint/binding-win32-x64-msvc@1.96.0: 0.00 B/6.40 MB
+[WARN] Tarball download average speed 45 KiB/s (size 61 KiB) is below 50 KiB/s: https://registry.npmjs.org/xmlbuilder/-/xmlbuilder-15.1.1.tgz (GET)
+[WARN] Tarball download average speed 25 KiB/s (size 34 KiB) is below 50 KiB/s: https://registry.npmjs.org/@floating-ui/dom/-/dom-1.8.0.tgz (GET)
+[WARN] Tarball download average speed 19 KiB/s (size 27 KiB) is below 50 KiB/s: https://registry.npmjs.org/@radix-ui/react-form/-/react-form-0.3.0.tgz (GET)
+[WARN] Tarball download average speed 22 KiB/s (size 31 KiB) is below 50 KiB/s: https://registry.npmjs.org/@radix-ui/react-collection/-/react-collection-1.2.0.tgz (GET)
+[WARN] Tarball download average speed 35 KiB/s (size 51 KiB) is below 50 KiB/s: https://registry.npmjs.org/commander/-/commander-15.1.0.tgz (GET)
+[WARN] Tarball download average speed 45 KiB/s (size 66 KiB) is below 50 KiB/s: https://registry.npmjs.org/@use-gesture/core/-/core-10.3.1.tgz (GET)
+Progress: resolved 1128, reused 0, downloaded 178, added 160
+Progress: resolved 1128, reused 0, downloaded 222, added 193
+[WARN] Tarball download average speed 38 KiB/s (size 40 KiB) is below 50 KiB/s: https://registry.npmjs.org/@radix-ui/react-slider/-/react-slider-1.6.1.tgz (GET)
+[WARN] Tarball download average speed 46 KiB/s (size 72 KiB) is below 50 KiB/s: https://registry.npmjs.org/@eslint-community/regexpp/-/regexpp-4.12.4.tgz (GET)
+[WARN] Tarball download average speed 20 KiB/s (size 39 KiB) is below 50 KiB/s: https://registry.npmjs.org/robust-predicates/-/robust-predicates-3.0.3.tgz (GET)
+Downloading @oxlint-tsgolint/win32-x64@7.0.2009: 2.35 MB/8.15 MB
+[WARN] Tarball download average speed 7 KiB/s (size 12 KiB) is below 50 KiB/s: https://registry.npmjs.org/hastscript/-/hastscript-9.0.3.tgz (GET)
+[WARN] Tarball download average speed 13 KiB/s (size 24 KiB) is below 50 KiB/s: https://registry.npmjs.org/@vitest/expect/-/expect-4.1.12.tgz (GET)
+[WARN] Tarball download average speed 48 KiB/s (size 144 KiB) is below 50 KiB/s: https://registry.npmjs.org/electron-updater/-/electron-updater-6.8.12.tgz (GET)
+[WARN] Tarball download average speed 27 KiB/s (size 37 KiB) is below 50 KiB/s: https://registry.npmjs.org/dnd-core/-/dnd-core-14.0.1.tgz (GET)
+[WARN] Tarball download average speed 45 KiB/s (size 143 KiB) is below 50 KiB/s: https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz (GET)
+[WARN] Tarball download average speed 33 KiB/s (size 46 KiB) is below 50 KiB/s: https://registry.npmjs.org/bidi-js/-/bidi-js-1.1.0.tgz (GET)
+Progress: resolved 1128, reused 0, downloaded 350, added 350
+Downloading @tsrs/win32-x64@7.1.0-beta.tsrs2: 0.00 B/20.36 MB
+Progress: resolved 1128, reused 0, downloaded 382, added 365
+[WARN] Tarball download average speed 6 KiB/s (size 10 KiB) is below 50 KiB/s: https://registry.npmjs.org/dom-serializer/-/dom-serializer-3.1.1.tgz (GET)
+[WARN] Tarball download average speed 24 KiB/s (size 49 KiB) is below 50 KiB/s: https://registry.npmjs.org/json5/-/json5-2.2.3.tgz (GET)
+[WARN] Tarball download average speed 32 KiB/s (size 65 KiB) is below 50 KiB/s: https://registry.npmjs.org/@typescript-eslint/scope-manager/-/scope-manager-8.71.1.tgz (GET)
+Progress: resolved 1128, reused 0, downloaded 414, added 397
+Progress: resolved 1128, reused 0, downloaded 414, added 407
+Progress: resolved 1128, reused 0, downloaded 414, added 408
+Progress: resolved 1128, reused 0, downloaded 414, added 409
+Progress: resolved 1128, reused 0, downloaded 414, added 414
+[WARN] Tarball download average speed 0 KiB/s (size 4 KiB) is below 50 KiB/s: https://registry.npmjs.org/@radix-ui/react-primitive/-/react-primitive-2.2.0.tgz (GET)
+[WARN] Tarball download average speed 12 KiB/s (size 120 KiB) is below 50 KiB/s: https://registry.npmjs.org/minimatch/-/minimatch-11.0.10.tgz (GET)
+[WARN] Tarball download average speed 2 KiB/s (size 20 KiB) is below 50 KiB/s: https://registry.npmjs.org/d3-time-format/-/d3-time-format-4.1.1.tgz (GET)
+[WARN] Tarball download average speed 0 KiB/s (size 6 KiB) is below 50 KiB/s: https://registry.npmjs.org/class-variance-authority/-/class-variance-authority-0.7.1.tgz (GET)
+[WARN] Tarball download average speed 7 KiB/s (size 57 KiB) is below 50 KiB/s: https://registry.npmjs.org/@lezer/common/-/common-1.5.7.tgz (GET)
+[WARN] Tarball download average speed 14 KiB/s (size 104 KiB) is below 50 KiB/s: https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.3.tgz (GET)
+[WARN] Tarball download average speed 18 KiB/s (size 136 KiB) is below 50 KiB/s: https://registry.npmjs.org/bluebird/-/bluebird-3.7.2.tgz (GET)
+Progress: resolved 1128, reused 0, downloaded 446, added 439
+[WARN] Tarball download average speed 8 KiB/s (size 11 KiB) is below 50 KiB/s: https://registry.npmjs.org/remark-rehype/-/remark-rehype-11.1.2.tgz (GET)
+[WARN] Request took 10019ms: https://registry.npmjs.org/@tailwindcss%2Foxide-linux-arm64-gnu
+[WARN] Request took 11488ms: https://registry.npmjs.org/@tailwindcss%2Foxide-freebsd-x64
+[WARN] Tarball download average speed 14 KiB/s (size 168 KiB) is below 50 KiB/s: https://registry.npmjs.org/fflate/-/fflate-0.8.3.tgz (GET)
+[WARN] Tarball download average speed 9 KiB/s (size 92 KiB) is below 50 KiB/s: https://registry.npmjs.org/react-dropzone/-/react-dropzone-12.1.0.tgz (GET)
+[WARN] Tarball download average speed 12 KiB/s (size 139 KiB) is below 50 KiB/s: https://registry.npmjs.org/tsx/-/tsx-4.23.15.tgz (GET)
+[WARN] Tarball download average speed 18 KiB/s (size 29 KiB) is below 50 KiB/s: https://registry.npmjs.org/socks/-/socks-2.8.11.tgz (GET)
+[WARN] Tarball download average speed 20 KiB/s (size 23 KiB) is below 50 KiB/s: https://registry.npmjs.org/@eslint/plugin-kit/-/plugin-kit-0.7.3.tgz (GET)
+[WARN] Tarball download average speed 21 KiB/s (size 25 KiB) is below 50 KiB/s: https://registry.npmjs.org/@codemirror/lang-liquid/-/lang-liquid-6.3.4.tgz (GET)
+[WARN] Tarball download average speed 45 KiB/s (size 122 KiB) is below 50 KiB/s: https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.27.1.tgz (GET)
+[WARN] Tarball download average speed 30 KiB/s (size 35 KiB) is below 50 KiB/s: https://registry.npmjs.org/@simple-git/argv-parser/-/argv-parser-2.0.1.tgz (GET)
+Downloading @tsrs/win32-x64@7.1.0-beta.tsrs2: 1.29 MB/20.36 MB
+[WARN] Tarball download average speed 7 KiB/s (size 8 KiB) is below 50 KiB/s: https://registry.npmjs.org/use-stick-to-bottom/-/use-stick-to-bottom-1.1.6.tgz (GET)
+[WARN] Tarball download average speed 19 KiB/s (size 54 KiB) is below 50 KiB/s: https://registry.npmjs.org/parse5/-/parse5-8.0.1.tgz (GET)
+[WARN] Tarball download average speed 16 KiB/s (size 54 KiB) is below 50 KiB/s: https://registry.npmjs.org/@babel/runtime/-/runtime-7.29.17.tgz (GET)
+[WARN] Tarball download average speed 17 KiB/s (size 39 KiB) is below 50 KiB/s: https://registry.npmjs.org/dmg-builder/-/dmg-builder-27.0.0-alpha.6.tgz (GET)
+[WARN] Tarball download average speed 17 KiB/s (size 32 KiB) is below 50 KiB/s: https://registry.npmjs.org/@lezer/sass/-/sass-1.1.0.tgz (GET)
+[WARN] Tarball download average speed 31 KiB/s (size 134 KiB) is below 50 KiB/s: https://registry.npmjs.org/dbus-native/-/dbus-native-0.16.3.tgz (GET)
+[WARN] Tarball download average speed 21 KiB/s (size 39 KiB) is below 50 KiB/s: https://registry.npmjs.org/@asamuzakjp/dom-selector/-/dom-selector-7.1.1.tgz (GET)
+[WARN] Tarball download average speed 42 KiB/s (size 126 KiB) is below 50 KiB/s: https://registry.npmjs.org/ink/-/ink-7.1.1.tgz (GET)
+[WARN] Tarball download average speed 44 KiB/s (size 202 KiB) is below 50 KiB/s: https://registry.npmjs.org/@electron/windows-sign/-/windows-sign-1.2.2.tgz (GET)
+[WARN] Tarball download average speed 28 KiB/s (size 408 KiB) is below 50 KiB/s: https://registry.npmjs.org/joi/-/joi-18.3.2.tgz (GET)
+Downloading three@0.180.0: 0.00 B/7.75 MB
+Downloading electron-winstaller@5.4.0: 0.00 B/9.14 MB
+Downloading electron-winstaller@5.4.0: 1.72 MB/9.14 MB
+Progress: resolved 1128, reused 0, downloaded 526, added 512
+Downloading lefthook-windows-x64@2.2.4: 0.00 B/5.65 MB
+Progress: resolved 1128, reused 0, downloaded 542, added 541
+[WARN] Tarball download average speed 22 KiB/s (size 30 KiB) is below 50 KiB/s: https://registry.npmjs.org/unified/-/unified-11.0.5.tgz (GET)
+Downloading @rolldown/binding-win32-x64-msvc@1.3.4: 0.00 B/9.53 MB
+[WARN] Tarball download average speed 27 KiB/s (size 53 KiB) is below 50 KiB/s: https://registry.npmjs.org/@xterm/addon-serialize/-/addon-serialize-0.14.0.tgz (GET)
+Progress: resolved 1128, reused 0, downloaded 572, added 567
+Progress: resolved 1128, reused 0, downloaded 572, added 570
+Progress: resolved 1128, reused 0, downloaded 572, added 573
+Progress: resolved 1128, reused 0, downloaded 572, added 576
+[WARN] Tarball download average speed 3 KiB/s (size 28 KiB) is below 50 KiB/s: https://registry.npmjs.org/@react-dnd/asap/-/asap-4.0.1.tgz (GET)
+[WARN] Tarball download average speed 4 KiB/s (size 40 KiB) is below 50 KiB/s: https://registry.npmjs.org/@tailwindcss/node/-/node-4.3.5.tgz (GET)
+[WARN] Tarball download average speed 7 KiB/s (size 63 KiB) is below 50 KiB/s: https://registry.npmjs.org/tr46/-/tr46-6.0.0.tgz (GET)
+[WARN] Tarball download average speed 7 KiB/s (size 61 KiB) is below 50 KiB/s: https://registry.npmjs.org/@xmldom/xmldom/-/xmldom-0.8.15.tgz (GET)
+[WARN] Tarball download average speed 13 KiB/s (size 106 KiB) is below 50 KiB/s: https://registry.npmjs.org/@tauri-apps/cli/-/cli-2.13.0.tgz (GET)
+[WARN] Tarball download average speed 17 KiB/s (size 142 KiB) is below 50 KiB/s: https://registry.npmjs.org/@exodus/bytes/-/bytes-1.16.0.tgz (GET)
+[WARN] Tarball download average speed 37 KiB/s (size 309 KiB) is below 50 KiB/s: https://registry.npmjs.org/css-tree/-/css-tree-3.2.1.tgz (GET)
+[WARN] Tarball download average speed 22 KiB/s (size 186 KiB) is below 50 KiB/s: https://registry.npmjs.org/@tauri-apps/api/-/api-2.13.0.tgz (GET)
+[WARN] Request took 10154ms: https://registry.npmjs.org/launder
+Progress: resolved 1128, reused 0, downloaded 604, added 587
+Progress: resolved 1128, reused 0, downloaded 604, added 599
+Downloading @icons-pack/react-simple-icons@13.16.0: 0.00 B/7.04 MB
+Progress: resolved 1128, reused 0, downloaded 636, added 620
+Progress: resolved 1128, reused 0, downloaded 636, added 634
+Progress: resolved 1128, reused 0, downloaded 636, added 636
+Progress: resolved 1128, reused 0, downloaded 636, added 639
+[WARN] Tarball download average speed 16 KiB/s (size 100 KiB) is below 50 KiB/s: https://registry.npmjs.org/@typescript-eslint/typescript-estree/-/typescript-estree-8.74.0.tgz (GET)
+[WARN] Request took 10433ms: https://registry.npmjs.org/minimatch
+[WARN] Request took 10250ms: https://registry.npmjs.org/motion-dom
+[WARN] Request took 10055ms: https://registry.npmjs.org/node-gyp
+[WARN] Request took 21590ms: https://registry.npmjs.org/framer-motion
+[WARN] Tarball download average speed 44 KiB/s (size 308 KiB) is below 50 KiB/s: https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz (GET)
+[WARN] Tarball download average speed 19 KiB/s (size 139 KiB) is below 50 KiB/s: https://registry.npmjs.org/regex/-/regex-6.1.0.tgz (GET)
+[WARN] Tarball download average speed 47 KiB/s (size 50 KiB) is below 50 KiB/s: https://registry.npmjs.org/commander/-/commander-13.1.0.tgz (GET)
+Downloading @tauri-apps/cli-win32-x64-msvc@2.13.0: 0.00 B/8.42 MB
+Downloading emojibase-data@16.0.3: 0.00 B/6.48 MB
+Downloading emojibase-data@16.0.3: 1.84 MB/6.48 MB
+Downloading node-pty@1.1.0: 0.00 B/15.46 MB
+Downloading node-pty@1.1.0: 3.94 MB/15.46 MB
+Downloading node-pty@1.1.0: 4.55 MB/15.46 MB
+Downloading @tauri-apps/cli-win32-x64-msvc@2.13.0: 5.96 MB/8.42 MB
+Downloading @tauri-apps/cli-win32-x64-msvc@2.13.0: 7.30 MB/8.42 MB
+Downloading @tauri-apps/cli-win32-x64-msvc@2.13.0: 8.14 MB/8.42 MB
+✓ Lockfile passes supply-chain policies (1253 entries in 1m 3.8s)
+Lockfile is up to date, resolution step is skipped
+Downloading node-pty@1.1.0: 5.04 MB/15.46 MB
+Progress: resolved 1128, reused 0, downloaded 764, added 738
+Progress: resolved 1128, reused 0, downloaded 764, added 761
+Progress: resolved 1128, reused 0, downloaded 764, added 765
+Progress: resolved 1128, reused 0, downloaded 764, added 766
+Progress: resolved 1128, reused 0, downloaded 828, added 801
+Progress: resolved 1128, reused 0, downloaded 828, added 826
+Progress: resolved 1128, reused 0, downloaded 860, added 834
+Progress: resolved 1128, reused 0, downloaded 860, added 860
+Progress: resolved 1128, reused 0, downloaded 892, added 869
+Progress: resolved 1128, reused 0, downloaded 924, added 899
+Progress: resolved 1128, reused 0, downloaded 924, added 912
+Progress: resolved 1128, reused 0, downloaded 924, added 923
+Progress: resolved 1128, reused 0, downloaded 956, added 942
+Progress: resolved 1128, reused 0, downloaded 956, added 960
+Progress: resolved 1128, reused 0, downloaded 988, added 988
+Progress: resolved 1128, reused 0, downloaded 1020, added 996
+Progress: resolved 1128, reused 0, downloaded 1052, added 1037
+Progress: resolved 1128, reused 0, downloaded 1084, added 1060
+Progress: resolved 1128, reused 0, downloaded 1116, added 1088
+Progress: resolved 1128, reused 0, downloaded 1116, added 1119
+Progress: resolved 1128, reused 0, downloaded 1124, added 1127
+Packages: +1128
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 1128, reused 0, downloaded 1124, added 1128, done
+.../node-pty@1.1.0/node_modules/node-pty install$ node scripts/prebuild.js || node-gyp rebuild
+.../esbuild@0.28.2/node_modules/esbuild postinstall$ node install.js
+.../node_modules/electron-winstaller install$ node ./script/select-7z-arch.js
+.../lefthook@2.2.4/node_modules/lefthook postinstall$ node postinstall.js
+.../node-pty@1.1.0/node_modules/node-pty install: > Checking prebuilds...
+.../node-pty@1.1.0/node_modules/node-pty install: Done
+.../node-pty@1.1.0/node_modules/node-pty postinstall$ node scripts/post-install.js
+.../node_modules/electron-winstaller install: Selecting 7-Zip for arch x64
+.../node_modules/electron-winstaller install: Done
+.../node-pty@1.1.0/node_modules/node-pty postinstall: > Cleaning release folder...
+.../node-pty@1.1.0/node_modules/node-pty postinstall: > Moving conpty.dll...
+.../node-pty@1.1.0/node_modules/node-pty postinstall:   Using os.arch(): x64
+.../node-pty@1.1.0/node_modules/node-pty postinstall:   Found version 1.23.251008001
+.../node-pty@1.1.0/node_modules/node-pty postinstall:   Copying C:\Users\Magix\Documents\Projects\hermes-agent\node_modules\.pnpm\node-pty@1.1.0\node_modules\node-pty\third_party\conpty\1.23.251008001\win10-x64\conpty.dll -> C:\Users\Magix\Documents\Projects\hermes-agent\node_modules\.pnpm\node-pty@1.1.0\node_modules\node-pty\build\Release\conpty\conpty.dll
+.../node-pty@1.1.0/node_modules/node-pty postinstall:   Copying C:\Users\Magix\Documents\Projects\hermes-agent\node_modules\.pnpm\node-pty@1.1.0\node_modules\node-pty\third_party\conpty\1.23.251008001\win10-x64\OpenConsole.exe -> C:\Users\Magix\Documents\Projects\hermes-agent\node_modules\.pnpm\node-pty@1.1.0\node_modules\node-pty\build\Release\conpty\OpenConsole.exe
+.../node-pty@1.1.0/node_modules/node-pty postinstall: Done
+.../esbuild@0.28.2/node_modules/esbuild postinstall: Done
+.../lefthook@2.2.4/node_modules/lefthook postinstall: sync hooks: ✔️(pre-commit, pre-push)
+.../lefthook@2.2.4/node_modules/lefthook postinstall: Done
+. postinstall$ echo '✅ Node dependencies installed. Run: python run_agent.py --help'
+. postinstall: '✅ Node dependencies installed. Run: python run_agent.py --help'
+. postinstall: Done
+. prepare$ node -e "const {existsSync}=require('fs');const {spawnSync}=require('child_process');const ci=process.env.CI;if(ci&&ci!=='0'&&ci!=='false')process.exit(0);if(existsSync('.git'))spawnSync('lefthook',['install'],{stdio:'inherit',shell:true})"
+. prepare: sync hooks: ✔️(pre-push, pre-commit)
+. prepare: (node:10864) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+. prepare: (Use `node --trace-deprecation ...` to show where the warning was created)
+. prepare: Done
+
+dependencies:
++ js-yaml 4.3.2
++ semver 7.8.6
+
+devDependencies:
++ eslint-plugin-perfectionist 5.14.0
++ eslint-plugin-unused-imports 4.4.1
++ lefthook 2.2.4
++ oxfmt 0.79.0
++ oxlint 1.96.0
++ oxlint-tsgolint 7.0.2009
++ tsrs 7.1.0-beta.tsrs2
++ typescript 6.0.3
+
+Done in 1m 48.7s using pnpm v12.15.0
+
+> pnpm --dir apps/desktop run typecheck
+Already on 'feature/autonomous-team-mode'
+cpython-3.14-windows-x86_64-none is already installed
+Preparing the isolated Hermes runtime…
+  → Installing Python dependencies…
+  ✓ Installing Python dependencies
+  → Installing Python dependencies…
+  ✓ Installing Python dependencies
+  → Installing Python dependencies…
+  ✓ Installing Python dependencies
+Not granting the current user access to C:\Users\Magix\AppData\Local\hermes while elevated (C:\Users\Magix\AppData\Local\hermes has no trusted root to check (icacls fallback, no pywin32)): an elevated grant never follows a junction or link out of the Hermes home. If this is your own link, point HERMES_HOME (or the link) at the real directory.
+$ node scripts/typecheck.mjs
+[typecheck:renderer]
+src/plugins/hermes-bots/group-autonomous-team-status.test.tsx(48,65): error TS2339: Property 'toBeDisabled' does not exist on type 'Assertion<HTMLElement>'.
+src/plugins/hermes-bots/group-autonomous-team-status.test.tsx(73,65): error TS2339: Property 'toBeDisabled' does not exist on type 'Assertion<HTMLElement>'.
+src/plugins/hermes-bots/group-autonomous-team-status.test.tsx(74,65): error TS2339: Property 'toBeDisabled' does not exist on type 'Assertion<HTMLElement>'.
+src/plugins/hermes-bots/group-chat-record.ts(5,3): error TS2322: Type '{ log: GroupMessage[]; autonomousTeam?: GroupAutonomousTeam | undefined; holdDetection: boolean; heldMessages: Record<string, string[]>; ... 13 more ...; syncRevision: number; }' is not assignable to type 'DurableGroupChat'.
+  Property 'autonomousTeam' is optional in type '{ log: GroupMessage[]; autonomousTeam?: GroupAutonomousTeam | undefined; holdDetection: boolean; heldMessages: Record<string, string[]>; ... 13 more ...; syncRevision: number; }' but required in type 'DurableGroupChat'.
+src/plugins/hermes-bots/group-chat-record.ts(30,3): error TS2322: Type '{ log: GroupMessage[]; autonomousTeam?: GroupAutonomousTeam | undefined; holdDetection: boolean; heldMessages: Record<string, string[]>; ... 13 more ...; syncRevision: number; }' is not assignable to type 'DurableGroupChat'.
+  Property 'autonomousTeam' is optional in type '{ log: GroupMessage[]; autonomousTeam?: GroupAutonomousTeam | undefined; holdDetection: boolean; heldMessages: Record<string, string[]>; ... 13 more ...; syncRevision: number; }' but required in type 'DurableGroupChat'.
+src/plugins/hermes-bots/group-test-utils.ts(28,14): error TS2741: Property 'autonomousTeam' is missing in type '{ log: { id: string; thread: string; at: number; from: { kind: "user"; name: string; }; text: string; }[]; holdDetection: false; heldMessages: { alpha: string[]; }; watermarks: { 't1::alpha': number; }; sessions: { alpha: string; }; sessionOwners: { alpha: { name: string; connectionId: string; }; }; ... 10 more ...;...' but required in type 'DurableGroupChat'.
+[ELIFECYCLE] Command failed with exit code 1.
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1 : Command failed with exit code 1: pnpm --dir ap
+ps/desktop run typecheck
+C:\Users\Magix\Documents\Projects\hermes-agent\scripts\local-build.ps1:123 знак:5
++     Write-Error $_
++     ~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,local-build.ps1
+ 
+
