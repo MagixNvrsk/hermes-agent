@@ -1,7 +1,13 @@
-﻿[2026-12-21 10:36:12] Watcher starting local-build.ps1 for 13876da5a420e58130d8064eda650d1acbdc0633
-[2026-12-21 10:36:13] [RUNNING] Git synchronization - Checking feature/autonomous-team-mode and fetching GitHub changes
-[2026-12-21 10:36:13] > git fetch --prune origin
-[2026-12-21 10:36:14] Already on 'feature/autonomous-team-mode'; skipping git switch.
-[2026-12-21 10:36:14] Local branch is up to date with origin/feature/autonomous-team-mode.
-[2026-12-21 10:36:15] [RUNNING] Environment setup - Activating the repository-pinned Hermes toolchain
-[2026-12-21 10:36:15 +03:00] Child PowerShell exited with code 0, but its final build status was not a completed SUCCESS (status='RUNNING', stage='Environment setup').
+﻿[2026-12-21 10:37:04] Watcher starting local-build.ps1 for 13876da5a420e58130d8064eda650d1acbdc0633
+[2026-12-21 10:37:05] [RUNNING] Git synchronization - Checking feature/autonomous-team-mode and fetching GitHub changes
+[2026-12-21 10:37:05] > git fetch --prune origin
+[2026-12-21 10:37:06] Already on 'feature/autonomous-team-mode'; skipping git switch.
+[2026-12-21 10:37:06] Local branch is up to date with origin/feature/autonomous-team-mode.
+[2026-12-21 10:37:06] [RUNNING] Environment setup - Activating the repository-pinned Hermes toolchain
+[2026-12-21 10:37:29] Toolchain verified: Node v26.15.1; pnpm 12.15.0; commit 13876da5a420e58130d8064eda650d1acbdc0633.
+[2026-12-21 10:37:29] Dependency installation skipped by request.
+[2026-12-21 10:37:29] [RUNNING] Desktop typecheck and lint - Canonical Desktop check: check:lint
+[2026-12-21 10:37:29] > pnpm --dir apps/desktop run check:lint
+oxlint: 1 error(s), 0 new warning(s) in diff (HEAD^1..HEAD), 833 pre-existing outside diff
+[2026-12-21 10:38:19] [FAILED] Desktop typecheck and lint - Command failed with exit code 1: pnpm --dir apps/desktop run check:lint
+[2026-12-21 10:38:20 +03:00] Child PowerShell exited with code 0, but its final build status was not a completed SUCCESS (status='FAILED', stage='Desktop typecheck and lint').

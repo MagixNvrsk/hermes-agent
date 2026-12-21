@@ -4,8 +4,8 @@
 - Branch: feature/autonomous-team-mode
 - Detected remote SHA: 13876da5a420e58130d8064eda650d1acbdc0633
 - Built local SHA: 13876da5a420e58130d8064eda650d1acbdc0633
-- Build finished: 2026-12-21 10:36:15 +03:00
-- Total duration: 2,54s
+- Build finished: 2026-12-21 10:38:20 +03:00
+- Total duration: 75,04s
 - Exit code: 1
 - Machine: MAINECOMP
 - Package requested: False
@@ -15,7 +15,9 @@
 
 | Stage | Duration | Result |
 |---|---:|---|
-| Git synchronization | 1,54s | RUNNING |
+| Git synchronization | 1,40s | RUNNING |
+| Environment setup | 23,17s | RUNNING |
+| Desktop typecheck and lint | 49,75s | FAILED |
 
 ## Build output
 
