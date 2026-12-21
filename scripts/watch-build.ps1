@@ -178,23 +178,24 @@ try {
                     }
                 }
                 $remoteSha = Get-RemoteHead
-                if (-not $remoteSha) {
+                # Advance over revisions that only change tooling or documentation.
+                # Compare with lastAttemptedSha so a failed product build is not
+                # repeated merely because a watcher/docs commit was pushed afterward.
+                if ($remoteSha -and $state.lastAttemptedSha -and
+                    $remoteSha -ne $state.lastAttemptedSha -and
+                    -not ($firstCheck -and $RunImmediately)) {
+                    try {
+                        $candidateFiles = @(Invoke-Git @("diff", "--name-only", "$($state.lastAttemptedSha)..$remoteSha"))
+                        $candidateProductFiles = @($candidateFiles | Where-Object {
+                            $candidatePath = $_ -replace '\\', '/'
+                            -not (
+                                $candidatePath -match '^(docs|scripts|\.github)/' -or
+                                $candidatePath -match '^(AGENT|AGENTS|README|CONTRIBUTING|CHANGELOG)(\.[^/]*)?
                     Write-Status "Remote branch origin/$Branch was not found; retrying." Yellow
                 } elseif (($firstCheck -and $RunImmediately) -or $remoteSha -ne $state.lastAttemptedSha) {
                     Write-Status "New revision detected: $remoteSha" Cyan
                     Invoke-Git @("fetch", "origin", $Branch) | Out-Null
-                    # Compare with the last attempted revision. A failed product
-                    # build must not be repeated for documentation/tooling-only commits.
-                    $shouldBuild = $true
-                    $forceBuild = ($firstCheck -and $RunImmediately)
-                    if (-not $forceBuild -and $state.lastAttemptedSha -and $state.lastAttemptedSha -ne $remoteSha) {
-                        try {
-                            $changedFiles = @(Invoke-Git @("diff", "--name-only", "$($state.lastAttemptedSha)..$remoteSha"))
-                            $buildRelevantFiles = @($changedFiles | Where-Object {
-                                $path = $_ -replace '\\', '/'
-                                -not (
-                                    $path -match '^(docs|scripts|\.github)/' -or
-                                    $path -match '^(AGENT|AGENTS|README|CONTRIBUTING|CHANGELOG)(\.[^/]*)?
+                    $installNeeded = $true
                     if ($state.lastSuccessfulSha -and $state.lastSuccessfulSha -ne $remoteSha) {
                         try {
                             $changedFiles = @(Invoke-Git @("diff", "--name-only", "$($state.lastSuccessfulSha)..$remoteSha"))
@@ -254,9 +255,8 @@ Full log: build.log
                     } catch {
                         Write-Status "Build $status, report publication will be retried: $($_.Exception.Message)" Red
                     }
-                    }
                 } else {
-                    Write-Status "No new revision ($($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))))."
+                    Write-Status "No source changes ($($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))))."
                 }
             } catch {
                 Write-Status "Polling/build error: $($_.Exception.Message)" Red
@@ -270,22 +270,24 @@ Full log: build.log
     if ($lockStream) { $lockStream.Dispose() }
 }
 
-                                )
-                            })
-                            if ($buildRelevantFiles.Count -eq 0) {
-                                $shouldBuild = $false
-                                $state.lastAttemptedSha = $remoteSha
-                                $state.lastSkippedSha = $remoteSha
-                                $state.lastSkippedAt = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
-                                Save-State $state
-                                Write-Status "No Desktop product changes in $($changedFiles.Count) changed file(s); build skipped for $remoteSha." DarkGray
-                            }
-                        } catch {
-                            Write-Status "Could not classify changed files; running a conservative full build. $($_.Exception.Message)" Yellow
-                            $shouldBuild = $true
+                            )
+                        })
+                        if ($candidateProductFiles.Count -eq 0) {
+                            $state.lastAttemptedSha = $remoteSha
+                            $state.lastSkippedSha = $remoteSha
+                            $state.lastSkippedAt = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
+                            Save-State $state
+                            Write-Status "No Desktop product changes in $($candidateFiles.Count) changed file(s); build skipped for $remoteSha." DarkGray
                         }
+                    } catch {
+                        Write-Status "Could not classify changed files; running a conservative full build. $($_.Exception.Message)" Yellow
                     }
-                    if ($shouldBuild) {
+                }
+                if (-not $remoteSha) {
+                    Write-Status "Remote branch origin/$Branch was not found; retrying." Yellow
+                } elseif (($firstCheck -and $RunImmediately) -or $remoteSha -ne $state.lastAttemptedSha) {
+                    Write-Status "New revision detected: $remoteSha" Cyan
+                    Invoke-Git @("fetch", "origin", $Branch) | Out-Null
                     $installNeeded = $true
                     if ($state.lastSuccessfulSha -and $state.lastSuccessfulSha -ne $remoteSha) {
                         try {
