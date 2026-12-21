@@ -17,6 +17,13 @@ $statePath = Join-Path $stateDir "watch-state.json"
 $reportWorktree = Join-Path $env:TEMP ("hermes-build-reports-" + (Split-Path $repoRoot -Leaf))
 $watchLog = Join-Path $logsDir ("watch-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
 New-Item -ItemType Directory -Force -Path $logsDir, $runsDir | Out-Null
+$lockPath = Join-Path $stateDir "watch.lock"
+$lockStream = $null
+try {
+    $lockStream = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+} catch {
+    throw "Another Hermes build watcher appears to be running (lock: $lockPath)."
+}
 Start-Transcript -Path $watchLog -Force | Out-Null
 
 function Write-Status {
@@ -175,14 +182,15 @@ Full log: build.log
                     if ($process.ExitCode -eq 0) { $state.lastSuccessfulSha = $builtSha }
                     $state.lastRunAt = $now
                     $state.lastExitCode = $process.ExitCode
-                    $state.pendingReport = @{ sha = $remoteSha; reportPath = $reportPath; logPath = $runLog }
+                    $reportSha = if ($process.ExitCode -eq 0) { $builtSha } else { $remoteSha }
+                    $state.pendingReport = @{ sha = $reportSha; reportPath = $reportPath; logPath = $runLog }
                     Save-State $state
                     try {
-                        Publish-Report -Sha $remoteSha -ReportPath $reportPath -LogPath $runLog
+                        Publish-Report -Sha $reportSha -ReportPath $reportPath -LogPath $runLog
                         $state.pendingReport = $null
                         Save-State $state
                         $color = if ($process.ExitCode -eq 0) { [ConsoleColor]::Green } else { [ConsoleColor]::Red }
-                        Write-Status "Build $status. Report published to $ReportsBranch/reports/$remoteSha/." $color
+                        Write-Status "Build $status. Report published to $ReportsBranch/reports/$reportSha/." $color
                     } catch {
                         Write-Status "Build $status, report publication will be retried: $($_.Exception.Message)" Red
                     }
