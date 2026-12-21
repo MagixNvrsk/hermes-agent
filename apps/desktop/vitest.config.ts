@@ -44,9 +44,9 @@ export function createUiTestProjects(
     test: {
       name: 'ui',
       environment: 'jsdom',
-      // Reset the per-file module registry so long-lived Windows workers do not
-      // retain the entire shuffled jsdom suite until V8 reaches its ~4 GB heap cap.
-      isolate: true,
+      // Keep the shared module cache for speed; the UI suite is sharded into
+      // fresh Vitest processes so each worker gets a bounded number of files.
+      isolate: false,
       sequence: { shuffle: true },
       // Keep padding and wrapping regressions observable instead of mocking the stylesheets away.
       css: { include: [/status-stack\.css$/, /github-pr-link\.css$/, /linear-issue-link\.css$/] },
