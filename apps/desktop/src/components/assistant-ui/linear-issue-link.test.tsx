@@ -489,7 +489,7 @@ describe('LinearIssueCardBody', () => {
   const now = Date.parse('2026-12-07T08:00:44Z')
 
   it('leads the footer with priority and up to two labels, then assignee and age', () => {
-    const { container } = render(<LinearIssueCardBody copy={copy} data={preview('HADESK-455')} now={now} />)
+    const { container } = render(<LinearIssueCardBody copy={copy} data={preview('HADESK-455')} locale="en" now={now} />)
 
     expect(screen.getByRole('img', { name: 'Priority' })).toBeTruthy()
     expect(container.querySelector('.linear-issue-card-priority')?.textContent).toBe('Urgent')
