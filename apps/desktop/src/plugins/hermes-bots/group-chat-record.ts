@@ -29,7 +29,7 @@ const objectOrEmpty = <T>(value: T) => (value && typeof value === 'object' ? val
 export function hydrateDurableGroupChatRoom(room: DurableGroupChat): DurableGroupChat {
   return {
     log: room.log,
-    ...(room.autonomousTeam ? { autonomousTeam: room.autonomousTeam } : {}),
+    autonomousTeam: room.autonomousTeam,
     holdDetection: room.holdDetection !== false,
     heldMessages: objectOrEmpty(room.heldMessages),
     watermarks: objectOrEmpty(room.watermarks),
