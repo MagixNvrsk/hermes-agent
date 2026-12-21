@@ -5,7 +5,9 @@ param(
     [switch]$SkipInstall,
     [switch]$SkipTests,
     [switch]$Package,
-    [switch]$Push
+    [switch]$Push,
+    [string]$StatusPath = "",
+    [string]$LiveLogPath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,14 +16,47 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $logDir = Join-Path $repoRoot ".build\local-build\logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $logPath = Join-Path $logDir ("build-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
-Start-Transcript -Path $logPath -Force | Out-Null
+if (-not $LiveLogPath) { $LiveLogPath = $logPath }
+if (-not $StatusPath) { $StatusPath = Join-Path $repoRoot ".build\local-build\current-build.json" }
+$buildSha = ""
+$script:CurrentBuildStage = "Starting"
+
+function Write-BuildLog {
+    param([string]$Message)
+    $line = "[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Message
+    Add-Content -LiteralPath $LiveLogPath -Value $line -Encoding UTF8
+    Write-Host $line
+}
+
+function Set-BuildStage {
+    param([string]$Stage, [string]$Status = "RUNNING", [string]$Detail = "")
+    $script:CurrentBuildStage = $Stage
+    $snapshot = [ordered]@{
+        branch = $Branch
+        commitSha = $buildSha
+        stage = $Stage
+        status = $Status
+        detail = $Detail
+        updatedAt = (Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz")
+        logPath = $LiveLogPath
+    }
+    $temporaryStatusPath = "$StatusPath.tmp"
+    $snapshot | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $temporaryStatusPath -Encoding UTF8
+    Move-Item -LiteralPath $temporaryStatusPath -Destination $StatusPath -Force
+    Write-BuildLog ("[{0}] {1}{2}" -f $Status, $Stage, $(if ($Detail) { " — $Detail" } else { "" }))
+}
 
 function Invoke-Checked {
     param([string]$Command, [string[]]$Arguments)
-    Write-Host ([Environment]::NewLine + "> $Command $($Arguments -join ' ')") -ForegroundColor Cyan
-    & $Command @Arguments
-    if ($LASTEXITCODE -ne 0) {
-        throw ("Command failed with exit code {0}: {1} {2}" -f $LASTEXITCODE, $Command, ($Arguments -join ' '))
+    Write-BuildLog ("> $Command $($Arguments -join ' ')")
+    & $Command @Arguments 2>&1 | ForEach-Object {
+        $outputLine = "$_"
+        Add-Content -LiteralPath $LiveLogPath -Value $outputLine -Encoding UTF8
+        Write-Host $outputLine
+    }
+    $commandExitCode = $LASTEXITCODE
+    if ($commandExitCode -ne 0) {
+        throw ("Command failed with exit code {0}: {1} {2}" -f $commandExitCode, $Command, ($Arguments -join ' '))
     }
 }
 
@@ -35,6 +70,7 @@ try {
             throw "Unexpected Git root '$top'; expected '$repoRoot'."
         }
 
+        Set-BuildStage -Stage "Git synchronization" -Detail "Checking branch and fetching GitHub changes"
         if (-not $SkipSync) {
             if (-not $Branch) {
                 $Branch = (& git branch --show-current).Trim()
@@ -88,40 +124,59 @@ try {
             $Branch = (& git branch --show-current).Trim()
         }
 
-        Write-Host ([Environment]::NewLine + "Preparing the pinned Hermes development environment...") -ForegroundColor Cyan
+        $buildSha = (& git rev-parse HEAD).Trim()
+        Set-BuildStage -Stage "Environment setup" -Detail "Activating pinned Hermes development environment"
         . (Join-Path $repoRoot "activate.ps1")
 
         if (-not $SkipInstall) {
+            Set-BuildStage -Stage "Dependency installation" -Detail "pnpm install --frozen-lockfile"
             Invoke-Checked "pnpm" @("install", "--frozen-lockfile")
+        } else {
+            Write-BuildLog "Dependency installation skipped by request."
         }
 
         if (-not $SkipTests) {
+            Set-BuildStage -Stage "Typecheck" -Detail "Desktop TypeScript typecheck"
             Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "typecheck")
+            Set-BuildStage -Stage "UI tests" -Detail "Vitest projects ui and ui-node"
             Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "test:ui")
+            Set-BuildStage -Stage "Desktop platform tests" -Detail "Electron platform tests"
             Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "test:desktop:platforms")
+        } else {
+            Write-BuildLog "Tests skipped by request."
         }
 
+        Set-BuildStage -Stage "Desktop build" -Detail "Production application build"
         Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "build")
 
         if ($Package) {
             if ($env:OS -ne "Windows_NT") { throw "The -Package option currently targets Windows MSIX only." }
+            Set-BuildStage -Stage "Windows packaging" -Detail "Creating Windows MSIX package"
             Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "dist:win")
         }
 
         if ($Push) {
+            Set-BuildStage -Stage "Git push" -Detail "Publishing already-committed local changes"
             Invoke-Checked "git" @("push", "origin", $Branch)
         }
 
-        Write-Host ([Environment]::NewLine + "Hermes local build completed successfully.") -ForegroundColor Green
+        Set-BuildStage -Stage "Completed" -Status "SUCCESS" -Detail "All requested checks and build steps passed"
         Write-Host "Branch: $Branch"
-        Write-Host "Log: $logPath"
+        Write-Host "Commit: $buildSha"
+        Write-Host "Live log: $LiveLogPath"
+        Write-Host "Transcript: $logPath"
         if ($Package) { Write-Host "Windows MSIX output is in the Desktop build output directory." }
     } finally {
         Pop-Location
     }
 } catch {
+    try {
+        Set-BuildStage -Stage $script:CurrentBuildStage -Status "FAILED" -Detail $_.Exception.Message
+    } catch {
+        Add-Content -LiteralPath $LiveLogPath -Value ("Build failed: " + $_.Exception.Message) -Encoding UTF8
+    }
     Write-Error $_
-    Write-Host "Build failed. Log: $logPath" -ForegroundColor Red
+    Write-Host "Build failed. Live log: $LiveLogPath; transcript: $logPath" -ForegroundColor Red
     exit 1
 } finally {
     Stop-Transcript | Out-Null
