@@ -63,9 +63,15 @@ function Publish-Report {
     }
     Invoke-Git @("fetch", "origin", $ReportsBranch) -AllowFailure | Out-Null
     $remoteReportRef = "refs/remotes/origin/$ReportsBranch"
-    $hasRemoteReports = (Invoke-Git @("show-ref", "--verify", "--quiet", $remoteReportRef) -AllowFailure).Count -eq 0
+    & git show-ref --verify --quiet $remoteReportRef
+    $hasRemoteReports = ($LASTEXITCODE -eq 0)
     if ($hasRemoteReports) {
-        Invoke-Git @("worktree", "add", $reportWorktree, $ReportsBranch) | Out-Null
+        & git show-ref --verify --quiet "refs/heads/$ReportsBranch"
+        if ($LASTEXITCODE -eq 0) {
+            Invoke-Git @("worktree", "add", $reportWorktree, $ReportsBranch) | Out-Null
+        } else {
+            Invoke-Git @("worktree", "add", "-b", $ReportsBranch, $reportWorktree, "origin/$ReportsBranch") | Out-Null
+        }
         Push-Location $reportWorktree
     } else {
         Invoke-Git @("worktree", "add", "-b", $ReportsBranch, $reportWorktree, "HEAD") | Out-Null
