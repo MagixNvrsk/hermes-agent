@@ -113,7 +113,7 @@ function Publish-Report {
 try {
     Push-Location $repoRoot
     try {
-        $root = (Invoke-Git @("rev-parse", "--show-toplevel"))[0].ToString().Trim()
+        $root = (Invoke-Git @("rev-parse", "--show-toplevel")).ToString().Trim()
         if (-not (Resolve-Path $root).Path.Equals($repoRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
             throw "Unexpected Git worktree root: $root"
         }
@@ -166,7 +166,7 @@ try {
                         Get-Content -Raw ($runLog + ".stderr") | Add-Content -Path $runLog
                         Remove-Item ($runLog + ".stderr") -Force
                     }
-                    $builtSha = (Invoke-Git @("rev-parse", "HEAD"))[0].ToString().Trim()
+                    $builtSha = (Invoke-Git @("rev-parse", "HEAD")).ToString().Trim()
                     $status = if ($process.ExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
                     $now = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
                     $report = @"
