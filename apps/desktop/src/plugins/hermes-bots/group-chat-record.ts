@@ -4,7 +4,7 @@ import type { DurableGroupChat, GroupChat } from './types'
 export function durableGroupChatRoom(room: GroupChat): DurableGroupChat {
   return {
     log: room.log,
-    ...(room.autonomousTeam ? { autonomousTeam: room.autonomousTeam } : {}),
+    autonomousTeam: room.autonomousTeam,
     holdDetection: room.holdDetection !== false,
     heldMessages: room.heldMessages || {},
     watermarks: room.watermarks || {},
