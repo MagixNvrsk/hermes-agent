@@ -145,8 +145,17 @@ try {
                     Invoke-Git @("fetch", "origin", $Branch) | Out-Null
                     $installNeeded = $true
                     if ($state.lastSuccessfulSha -and $state.lastSuccessfulSha -ne $remoteSha) {
-                        $changedFiles = @(Invoke-Git @("diff", "--name-only", "$($state.lastSuccessfulSha)..$remoteSha"))
-                        $dependencyFiles = @($changedFiles | Where-Object { $_ -match '(^|/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc) Join-Path $runsDir ("watch-build-$runStamp-$($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))).log")
+                        try {
+                            $changedFiles = @(Invoke-Git @("diff", "--name-only", "$($state.lastSuccessfulSha)..$remoteSha"))
+                            $dependencyFiles = @($changedFiles | Where-Object { [regex]::IsMatch($_, '(^|/)(package[.]json|pnpm-lock[.]yaml|pnpm-workspace[.]yaml|[.]npmrc)$') -or $_ -eq "activate.ps1" })
+                            $installNeeded = ($dependencyFiles.Count -gt 0)
+                        } catch {
+                            Write-Status "Could not compare dependency manifests; keeping dependency installation enabled." Yellow
+                            $installNeeded = $true
+                        }
+                    }
+                    $runStamp = Get-Date -Format "yyyyMMdd-HHmmss"
+                    $runLog = Join-Path $runsDir ("watch-build-$runStamp-$($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))).log")
                     $reportPath = Join-Path $runsDir ("watch-report-$runStamp.md")
                     $buildArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"{0}"' -f $buildScript), "-Branch", $Branch)
                     if ($Package) { $buildArgs += "-Package" }
@@ -268,4 +277,7 @@ Full log: build.log
             Start-Sleep -Seconds $PollSeconds
         }
     } finally { Pop-Location }
-} finally { Stop-Transcript | Out-Null }
+} finally {
+    Stop-Transcript | Out-Null
+    if ($lockStream) { $lockStream.Dispose() }
+}
