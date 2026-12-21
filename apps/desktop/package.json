@@ -65,7 +65,7 @@
     "lint:fix": "oxlint --fix src/ electron/ e2e/",
     "fmt": "oxfmt --write 'src/**/*.{ts,tsx}' 'electron/**/*.ts' 'vite.config.ts'",
     "fix": "pnpm run lint:fix && pnpm run fmt",
-    "test:ui": "vitest run --project ui --project ui-node",
+    "test:ui": "vitest run --project ui && vitest run --project ui-node",
     "test:ui:node": "vitest run --project ui-node",
     "test:desktop:platforms": "vitest run --project electron",
     "test:find-in-page-native": "electron electron/find-in-page-native-fixture",
