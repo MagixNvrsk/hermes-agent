@@ -23,6 +23,7 @@ if (-not $LiveLogPath) { $LiveLogPath = Join-Path $runDir "build-$runId.log" }
 if (-not $StatusPath) { $StatusPath = Join-Path $stateRoot "current-build.json" }
 $buildSha = ""
 $script:CurrentBuildStage = "Starting"
+$script:FailureExitCode = 1
 $script:BuildStartedAt = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
 
 function Write-BuildLog {
@@ -73,8 +74,10 @@ function Invoke-Checked {
     $commandExitCode = $LASTEXITCODE
     if ($null -eq $commandExitCode) { $commandExitCode = 1 }
     if ($commandExitCode -ne 0) {
+        $script:FailureExitCode = [int]$commandExitCode
         throw ("Command failed with exit code {0}: {1} {2}" -f $commandExitCode, $Command, ($Arguments -join " "))
     }
+    $script:FailureExitCode = 1
 }
 
 function Get-CurrentBranch {
@@ -96,8 +99,10 @@ function Assert-DesktopBuildOutput {
 }
 
 function Assert-WindowsPackageOutput {
+    param([datetime]$NotBefore)
     $release = Join-Path $repoRoot "apps\desktop\release"
-    $packages = @(Get-ChildItem -LiteralPath $release -Filter "*.msix" -File -ErrorAction SilentlyContinue)
+    $packages = @(Get-ChildItem -LiteralPath $release -Filter "*.msix" -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.LastWriteTime -ge $NotBefore.AddSeconds(-2) })
     if ($packages.Count -eq 0) {
         throw "MSIX command returned success but no .msix package was found under $release."
     }
@@ -224,8 +229,9 @@ try {
         if ($Package) {
             if ($env:OS -ne "Windows_NT") { throw "The -Package option currently targets Windows MSIX only." }
             Set-BuildStage -Stage "Windows packaging" -Detail "Creating and verifying the Windows MSIX package"
+            $packageStartedAt = Get-Date
             Invoke-Checked "pnpm" @("--dir", "apps/desktop", "run", "dist:win")
-            Assert-WindowsPackageOutput
+            Assert-WindowsPackageOutput -NotBefore $packageStartedAt
 
             # The packaged acceptance command would rebuild MSIX unless told to reuse
             # the package just produced above. Keep this environment override scoped.
@@ -259,7 +265,7 @@ try {
 } catch {
     $failureMessage = $_.Exception.Message
     try {
-        Set-BuildStage -Stage $script:CurrentBuildStage -Status "FAILED" -Detail $failureMessage -ExitCode 1
+        Set-BuildStage -Stage $script:CurrentBuildStage -Status "FAILED" -Detail $failureMessage -ExitCode $script:FailureExitCode
     } catch {
         Add-Content -LiteralPath $LiveLogPath -Value ("Build failed while recording status: " + $_.Exception.Message) -Encoding UTF8
     }
