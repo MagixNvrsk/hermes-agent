@@ -1,0 +1,96 @@
+﻿pnpm.exe : $ pn
+pm run typechec
+k && pnpm run l
+int
+C:\Users\Magix\
+Documents\Proje
+cts\hermes-agen
+t\scripts\local
+-build.ps1:144 
+знак:9
++         & $Co
+mmand @Argument
+s 2>> $ErrorLog
+Path | ForEach-
+Object {
++         ~~~~~
+~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~
+~~~~
+    + Categor  
+  yInfo        
+      : N    ot
+Specifi    ed: 
+($ pn    pm run
+ ty    pecheck 
+&    & pnpm ru 
+   n lint:St   
+ ring) [],     
+RemoteEx    cep
+tion
+    + FullyQu  
+  alifiedEr    
+rorId : N    at
+iveComm    andE
+rror
+ 
+$ node scripts/
+typecheck.mjs
+$ node ../../sc
+ripts/ci/oxlint
+-check.mjs src/
+ electron/ e2e/
+src/plugins/her
+mes-bots/group-
+chat-view.tsx:9
+7:1 error [perf
+ectionist(sort-
+imports)] Expec
+ted "./group-au
+tonomous-team-s
+tatus" to come 
+before "./group
+-compress".
+[ELIFECYCLE] Co
+mmand failed wi
+th exit code 1.
+[ELIFECYCLE] Co
+mmand failed wi
+th exit code 1.
+[2026-12-21 10:42:11] Command failed with exit code 1: pnpm --dir apps/desktop run check:lint
+cpython-3.14-windows-x86_64-none is already installed
+C:\Users\Magi
+x\Documents\P
+rojects\herme
+s-agent\scrip
+ts\local-buil
+d.ps1 : Comma
+nd failed wit
+h exit code 1
+: pnpm --dir 
+apps/desktop 
+run check:lin
+t
+    + Catego 
+   ryInfo    
+             
+ : NotSpe    
+cified:     (
+:) [Wri    te
+-Error    ], 
+Write    Erro
+rExc    eptio
+n
+    + FullyQ 
+   ualified  
+  ErrorId    
+ : Micros    
+oft.Powe    r
+Shell.C    om
+mands.    Wri
+teErr    orEx
+cept    ion,l
+oca    l-buil
+d.    ps1
+ 
+Child PowerShell exited with code 0, but its final build status was not a completed SUCCESS (status='FAILED', stage='Desktop typecheck and lint').
