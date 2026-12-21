@@ -96,8 +96,8 @@ import { GroupMemberPicker } from './group-chat-view-members'
 import { compressGroupMemberHistory } from './group-compress'
 import { gatewayGroupEngine, type GatewayGroupEngine } from './group-engine'
 import { sweepExternalGroupWrites } from './group-external-writes'
-import { GroupHoldStatus } from './group-hold-status'
 import { GroupAutonomousTeamStatus } from './group-autonomous-team-status'
+import { GroupHoldStatus } from './group-hold-status'
 import {
   botGroups,
   groupChatMemberBots,
@@ -826,7 +826,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
   const room: GroupChatRoom = useValue($groupChats)[group] || { log: [], running: false }
 
   useEffect(() => {
-    if (visible) resumeAutonomousTeam(group, members)
+    if (visible) { resumeAutonomousTeam(group, members) }
   }, [group, members, room.autonomousTeam?.status, room.running, visible])
 
   const composerKey = groupComposerDraftKey(group, room)
@@ -1242,8 +1242,8 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
         <GroupAutonomousTeamStatus
           candidates={autonomousTeamCandidates}
           onConfigure={configureAutonomousTeam}
-          onDisable={disableAutonomousTeam}
           locked={room.running || autonomousTeam?.status === 'running'}
+          onDisable={disableAutonomousTeam}
           team={autonomousTeam}
         />
       ) : null}
