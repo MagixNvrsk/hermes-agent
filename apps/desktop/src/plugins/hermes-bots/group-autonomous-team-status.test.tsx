@@ -55,8 +55,8 @@ describe('Autonomous Team assignment panel', () => {
     render(
       <GroupAutonomousTeamStatus
         candidates={candidates}
-        onConfigure={onConfigure}
         locked
+        onConfigure={onConfigure}
         onDisable={onDisable}
         team={{
           developer: 'builder',
