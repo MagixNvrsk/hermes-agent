@@ -57,8 +57,8 @@ export function GroupAutonomousTeamStatus({
       <span>{label}</span>
       <select
         aria-label={label}
-        disabled={locked}
         className="h-8 min-w-0 rounded-md border border-(--ui-stroke-secondary) bg-(--ui-bg-secondary) px-2 text-xs text-foreground"
+        disabled={locked}
         onChange={event => update(event.target.value)}
         value={value}
       >
