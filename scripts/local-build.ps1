@@ -333,6 +333,9 @@ try {
 } catch {
     $failureMessage = $_.Exception.Message
     try {
+        Add-Content -LiteralPath $ErrorLogPath -Value ("[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $failureMessage) -Encoding UTF8
+    } catch {}
+    try {
         Set-BuildStage -Stage $script:CurrentBuildStage -Status "FAILED" -Detail $failureMessage -ExitCode $script:FailureExitCode
     } catch {
         Add-Content -LiteralPath $LiveLogPath -Value ("Build failed while recording status: " + $_.Exception.Message) -Encoding UTF8
