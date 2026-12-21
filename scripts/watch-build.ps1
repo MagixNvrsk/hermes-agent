@@ -183,6 +183,111 @@ try {
                 } elseif (($firstCheck -and $RunImmediately) -or $remoteSha -ne $state.lastAttemptedSha) {
                     Write-Status "New revision detected: $remoteSha" Cyan
                     Invoke-Git @("fetch", "origin", $Branch) | Out-Null
+                    # Decide whether this revision changes the Desktop product. Compare
+                    # against the last attempted revision (not the last successful one):
+                    # a failed build must not be repeated for docs/tooling-only commits,
+                    # while a later product change must still trigger a fresh attempt.
+                    $shouldBuild = $true
+                    $forceBuild = ($firstCheck -and $RunImmediately)
+                    $changedFiles = @()
+                    if (-not $forceBuild -and $state.lastAttemptedSha -and $state.lastAttemptedSha -ne $remoteSha) {
+                        try {
+                            $changedFiles = @(Invoke-Git @("diff", "--name-only", "$($state.lastAttemptedSha)..$remoteSha"))
+                            $buildRelevantFiles = @($changedFiles | Where-Object {
+                                $path = $_ -replace '\\', '/'
+                                -not (
+                                    $path -match '^(docs|scripts|\.github)/' -or
+                                    $path -match '^(AGENT|AGENTS|README|CONTRIBUTING|CHANGELOG)(\.[^/]*)?
+                        try {
+                            $changedFiles = @(Invoke-Git @("diff", "--name-only", "$($state.lastSuccessfulSha)..$remoteSha"))
+                            $dependencyFiles = @($changedFiles | Where-Object { [regex]::IsMatch($_, '(^|/)(package[.]json|pnpm-lock[.]yaml|pnpm-workspace[.]yaml|[.]npmrc)$') -or $_ -eq "activate.ps1" })
+                            $installNeeded = ($dependencyFiles.Count -gt 0)
+                        } catch {
+                            Write-Status "Could not compare dependency manifests; keeping dependency installation enabled." Yellow
+                            $installNeeded = $true
+                        }
+                    }
+                    $runStamp = Get-Date -Format "yyyyMMdd-HHmmss"
+                    $runLog = Join-Path $runsDir ("watch-build-$runStamp-$($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))).log")
+                    $reportPath = Join-Path $runsDir ("watch-report-$runStamp.md")
+                    $buildArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"{0}"' -f $buildScript), "-Branch", $Branch)
+                    if ($Package) { $buildArgs += "-Package" }
+                    if (-not $installNeeded) { $buildArgs += "-SkipInstall" }
+                    $shell = (Get-Process -Id $PID).Path
+                    $process = Start-Process -FilePath $shell -ArgumentList $buildArgs -Wait -PassThru -RedirectStandardOutput $runLog -RedirectStandardError ($runLog + ".stderr")
+                    if (Test-Path ($runLog + ".stderr")) {
+                        Get-Content -Raw ($runLog + ".stderr") | Add-Content -Path $runLog
+                        Remove-Item ($runLog + ".stderr") -Force
+                    }
+                    $builtSha = (Invoke-Git @("rev-parse", "HEAD")).ToString().Trim()
+                    $status = if ($process.ExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
+                    $now = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
+                    $report = @"
+# Hermes local build report
+
+- Result: **$status**
+- Branch: $Branch
+- Detected remote SHA: $remoteSha
+- Built local SHA: $builtSha
+- Build finished: $now
+- Exit code: $($process.ExitCode)
+- Machine: $env:COMPUTERNAME
+- Package requested: $([bool]$Package)
+- Dependency install: $(if ($installNeeded) { "performed" } else { "skipped; dependency manifests unchanged" })
+
+## Build output
+
+Full log: build.log
+"@
+                    Set-Content -Path $reportPath -Value $report -Encoding utf8
+                    $state.lastAttemptedSha = if ($process.ExitCode -eq 0) { $builtSha } else { $remoteSha }
+                    if ($process.ExitCode -eq 0) { $state.lastSuccessfulSha = $builtSha }
+                    $state.lastRunAt = $now
+                    $state.lastExitCode = $process.ExitCode
+                    $reportSha = if ($process.ExitCode -eq 0) { $builtSha } else { $remoteSha }
+                    $state.pendingReport = @{ sha = $reportSha; reportPath = $reportPath; logPath = $runLog }
+                    Save-State $state
+                    try {
+                        Publish-Report -Sha $reportSha -ReportPath $reportPath -LogPath $runLog
+                        $state.pendingReport = $null
+                        Save-State $state
+                        $color = if ($process.ExitCode -eq 0) { [ConsoleColor]::Green } else { [ConsoleColor]::Red }
+                        Write-Status "Build $status. Report published to $ReportsBranch/reports/$reportSha/." $color
+                    } catch {
+                        Write-Status "Build $status, report publication will be retried: $($_.Exception.Message)" Red
+                    }
+                    }
+                } else {
+                    Write-Status "No new revision ($($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))))."
+                }
+            } catch {
+                Write-Status "Polling/build error: $($_.Exception.Message)" Red
+            }
+            $firstCheck = $false
+            Start-Sleep -Seconds $PollSeconds
+        }
+    } finally { Pop-Location }
+} finally {
+    Stop-Transcript | Out-Null
+    if ($lockStream) { $lockStream.Dispose() }
+}
+
+                                )
+                            })
+                            if ($buildRelevantFiles.Count -eq 0) {
+                                $shouldBuild = $false
+                                $state.lastAttemptedSha = $remoteSha
+                                $state.lastSkippedSha = $remoteSha
+                                $state.lastSkippedAt = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
+                                Save-State $state
+                                Write-Status "No Desktop product changes in $($changedFiles.Count) changed file(s); build skipped for $remoteSha." DarkGray
+                            }
+                        } catch {
+                            Write-Status "Could not classify changed files; running a conservative full build. $($_.Exception.Message)" Yellow
+                            $shouldBuild = $true
+                        }
+                    }
+                    if ($shouldBuild) {
                     $installNeeded = $true
                     if ($state.lastSuccessfulSha -and $state.lastSuccessfulSha -ne $remoteSha) {
                         try {
