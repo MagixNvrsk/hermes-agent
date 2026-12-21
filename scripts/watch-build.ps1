@@ -74,10 +74,18 @@ function Publish-Report {
         }
         Push-Location $reportWorktree
     } else {
-        Invoke-Git @("worktree", "add", "-b", $ReportsBranch, $reportWorktree, "HEAD") | Out-Null
+        & git show-ref --verify --quiet "refs/heads/$ReportsBranch"
+        if ($LASTEXITCODE -eq 0) {
+            Invoke-Git @("worktree", "add", $reportWorktree, $ReportsBranch) | Out-Null
+        } else {
+            Invoke-Git @("worktree", "add", "-b", $ReportsBranch, $reportWorktree, "HEAD") | Out-Null
+        }
         Push-Location $reportWorktree
     }
     try {
+        if ($hasRemoteReports) {
+            Invoke-Git @("merge", "--ff-only", "origin/$ReportsBranch") | Out-Null
+        }
         $destination = Join-Path $reportWorktree "reports\$Sha"
         New-Item -ItemType Directory -Force -Path $destination | Out-Null
         Copy-Item -Force $ReportPath (Join-Path $destination "build-report.md")
