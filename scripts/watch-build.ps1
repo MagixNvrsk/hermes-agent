@@ -90,6 +90,24 @@ function Remove-ReportWorktree {
         Invoke-Git @("worktree", "prune", "--expire", "now") | Out-Null
     }
 }
+function Verify-RemoteReport {
+    param([string]$Sha)
+    $reportFiles = @(
+        "reports/$Sha/build-report.md",
+        "reports/$Sha/build.log"
+    )
+    # Fetch the branch again after push (or when the report already existed).
+    # A successful local git push is not treated as proof that GitHub has the files.
+    Invoke-Git @("fetch", "--no-tags", "origin", $ReportsBranch)
+    foreach ($relativePath in $reportFiles) {
+        $localBlob = (Invoke-Git @("rev-parse", "HEAD:$relativePath")).ToString().Trim()
+        $remoteBlob = (Invoke-Git @("rev-parse", "FETCH_HEAD:$relativePath")).ToString().Trim()
+        if (-not $localBlob -or -not $remoteBlob -or $localBlob -ne $remoteBlob) {
+            throw "GitHub verification failed for '$relativePath' on branch '$ReportsBranch'."
+        }
+    }
+    return $true
+}
 function Publish-Report {
     param([string]$Sha, [string]$ReportPath, [string]$LogPath)
     Remove-ReportWorktree
@@ -145,6 +163,9 @@ function Publish-Report {
                 }
             }
         }
+        # Verify both report artifacts against the fetched GitHub branch before
+        # allowing the caller to clear pendingReport or announce publication.
+        Verify-RemoteReport -Sha $Sha | Out-Null
     } finally {
         Pop-Location
         Remove-ReportWorktree
@@ -168,7 +189,7 @@ try {
                 if ($state.pendingReport) {
                     try {
                         Publish-Report -Sha $state.pendingReport.sha -ReportPath $state.pendingReport.reportPath -LogPath $state.pendingReport.logPath
-                        Write-Status "Previously pending report published for $($state.pendingReport.sha)." Green
+                        Write-Status "Previously pending report published and verified on GitHub for $($state.pendingReport.sha)." Green
                         $state.pendingReport = $null
                         Save-State $state
                     } catch {
@@ -298,7 +319,7 @@ Full log: build.log
                         $state.pendingReport = $null
                         Save-State $state
                         $color = if ($process.ExitCode -eq 0) { [ConsoleColor]::Green } else { [ConsoleColor]::Red }
-                        Write-Status "Build $status. Report published to $ReportsBranch/reports/$reportSha/." $color
+                        Write-Status "Build $status. Report verified on GitHub: $ReportsBranch/reports/$reportSha/." $color
                     } catch {
                         Write-Status "Build $status, report publication will be retried: $($_.Exception.Message)" Red
                     }
