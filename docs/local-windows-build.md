@@ -121,7 +121,10 @@ Reports are committed and pushed to the separate `build-reports` branch, under
 `reports/<built-commit-sha>/build-report.md` and `build.log`. This branch is
 never watched, so publishing a report cannot trigger another build. The watcher
 creates the reports branch on first use. Git must already have working
-`origin` authentication and permission to push both branches.
+`origin` authentication and permission to push both branches. Because report
+commits are generated artifacts in an isolated temporary worktree, the watcher
+disables Lefthook only for the report-branch push; normal source-branch checks
+and `local-build.ps1 -Push` behavior remain unchanged.
 
 The report includes the detected and built commit SHAs, result, exit code,
 timestamp, and machine name. The full captured build output is stored alongside
