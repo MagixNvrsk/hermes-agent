@@ -91,9 +91,12 @@ root in PowerShell 7:
 The watcher remains in the foreground until Ctrl+C. Every 30 seconds it runs
 `git ls-remote --heads origin refs/heads/feature/autonomous-team-mode`.
 This asks Git for only the remote branch tip SHA; it does not fetch repository
-objects or inspect the working tree. When the SHA changes, the watcher invokes
-`local-build.ps1`, which performs the safe fetch/fast-forward sync, dependency
-installation, checks, and Desktop build.
+objects or inspect the working tree. When the SHA changes, the watcher fetches
+that revision and invokes `local-build.ps1`, which performs the safe
+fetch/fast-forward sync, checks, and Desktop build. Dependency installation is
+skipped when the changes since the last successful build do not touch package
+manifests, the pnpm lock/workspace files, `.npmrc`, or `activate.ps1`; if the
+comparison is unavailable, dependencies are installed conservatively.
 
 Options:
 
