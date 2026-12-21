@@ -204,7 +204,10 @@ Full log: build.log
             Start-Sleep -Seconds $PollSeconds
         }
     } finally { Pop-Location }
-} finally { Stop-Transcript | Out-Null }
+} finally {
+    Stop-Transcript | Out-Null
+    if ($lockStream) { $lockStream.Dispose() }
+}
  -or $_ -eq "activate.ps1" })
                         $installNeeded = ($dependencyFiles.Count -gt 0)
                     }
@@ -243,14 +246,15 @@ Full log: build.log
                     if ($process.ExitCode -eq 0) { $state.lastSuccessfulSha = $builtSha }
                     $state.lastRunAt = $now
                     $state.lastExitCode = $process.ExitCode
-                    $state.pendingReport = @{ sha = $remoteSha; reportPath = $reportPath; logPath = $runLog }
+                    $reportSha = if ($process.ExitCode -eq 0) { $builtSha } else { $remoteSha }
+                    $state.pendingReport = @{ sha = $reportSha; reportPath = $reportPath; logPath = $runLog }
                     Save-State $state
                     try {
-                        Publish-Report -Sha $remoteSha -ReportPath $reportPath -LogPath $runLog
+                        Publish-Report -Sha $reportSha -ReportPath $reportPath -LogPath $runLog
                         $state.pendingReport = $null
                         Save-State $state
                         $color = if ($process.ExitCode -eq 0) { [ConsoleColor]::Green } else { [ConsoleColor]::Red }
-                        Write-Status "Build $status. Report published to $ReportsBranch/reports/$remoteSha/." $color
+                        Write-Status "Build $status. Report published to $ReportsBranch/reports/$reportSha/." $color
                     } catch {
                         Write-Status "Build $status, report publication will be retried: $($_.Exception.Message)" Red
                     }
