@@ -1007,7 +1007,7 @@ describe('loader hardening: hangs, leaks, duplicate ids, stale incarnations', ()
         // Release the timed-out import after the scan has handled its deadline.
         // Otherwise Vitest's dynamicImportSettled cleanup waits forever for it.
         'aaa-hang': () =>
-          'await new Promise(resolve => { globalThis.__releaseRuntimeLoaderHang = resolve })\\nexport default { id: "hang", register() {} }',
+          'await new Promise(resolve => { globalThis.__releaseRuntimeLoaderHang = resolve })\nexport default { id: "hang", register() {} }',
         'bbb-ok': () => 'export default { id: "after-hang", register() { globalThis.__afterHangRegister++ } }'
       })
 
