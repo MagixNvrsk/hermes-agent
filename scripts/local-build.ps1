@@ -128,7 +128,9 @@ function Set-BuildStage {
     }
     Save-JsonAtomic -Path $StatusPath -Value $snapshot
     Update-WatchState
-    Write-BuildLog ("[{0}] {1}{2}" -f $Status, $Stage, $(if ($Detail) { " — $Detail" } else { "" }))
+    $stageMessage = "[{0}] {1}" -f $Status, $Stage
+    if ($Detail) { $stageMessage += " - " + $Detail }
+    Write-BuildLog $stageMessage
 }
 function Invoke-Checked {
     param([string]$Command, [string[]]$Arguments)

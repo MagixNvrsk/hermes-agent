@@ -150,6 +150,17 @@ function Publish-Report {
         $destination = Join-Path $reportWorktree "reports\$Sha"
         New-Item -ItemType Directory -Force -Path $destination | Out-Null
         Copy-Item -Force $ReportPath (Join-Path $destination "build-report.md")
+        if (-not (Test-Path -LiteralPath $LogPath -PathType Leaf)) {
+            $logDirectory = Split-Path -Parent $LogPath
+            if ($logDirectory -and -not (Test-Path -LiteralPath $logDirectory)) {
+                New-Item -ItemType Directory -Force -Path $logDirectory | Out-Null
+            }
+            Set-Content -LiteralPath $LogPath -Value @(
+                "The child PowerShell process exited before creating the live build log.",
+                "The watcher generated this diagnostic placeholder so the failure report can still be published.",
+                "See build-errors.log for the captured startup or parser errors."
+            ) -Encoding UTF8
+        }
         Copy-Item -Force $LogPath (Join-Path $destination "build.log")
         $reportArtifacts = @("reports/$Sha/build-report.md", "reports/$Sha/build.log")
         if ($ErrorLogPath -and (Test-Path -LiteralPath $ErrorLogPath)) {
@@ -261,6 +272,7 @@ try {
                     $runLog = Join-Path $runsDir ("watch-build-$runStamp-$($remoteSha.Substring(0, [Math]::Min(12, $remoteSha.Length))).log")
                     $errorLog = [System.IO.Path]::ChangeExtension($runLog, ".errors.log")
                     if (-not (Test-Path -LiteralPath $errorLog)) { New-Item -ItemType File -Path $errorLog | Out-Null }
+                    Set-Content -LiteralPath $runLog -Value ("[{0}] Watcher starting local-build.ps1 for {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $remoteSha) -Encoding UTF8
                     $reportPath = Join-Path $runsDir ("watch-report-$runStamp.md")
                     $statusPath = Join-Path $stateDir "current-build.json"
                     $stdoutPath = $runLog + ".stdout"
@@ -308,6 +320,8 @@ try {
                             }
                         }
                         $process.WaitForExit()
+                        $process.Refresh()
+                        $childExitCode = [int]$process.ExitCode
                     } finally {
                         if ($logReader) { $logReader.Dispose() }
                         elseif ($logStream) { $logStream.Dispose() }
@@ -325,11 +339,16 @@ try {
                         Remove-Item -LiteralPath $stdoutPath -Force
                     }
                     $builtSha = (Invoke-Git @("rev-parse", "HEAD")).ToString().Trim()
-                    $status = if ($process.ExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
+                    $status = if ($childExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
                     $now = Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"
                     $buildSnapshot = $null
                     if (Test-Path -LiteralPath $statusPath) {
                         $buildSnapshot = Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
+                    }
+                    if (-not $buildSnapshot -or -not $buildSnapshot.stages -or $buildSnapshot.stage -eq "Starting") {
+                        $startupFailure = "Child PowerShell exited before local-build.ps1 initialized its build stages (exit code $childExitCode)."
+                        Add-Content -LiteralPath $errorLog -Value $startupFailure -Encoding UTF8
+                        Add-Content -LiteralPath $runLog -Value ("[{0}] {1}" -f $now, $startupFailure) -Encoding UTF8
                     }
                     $stageRows = @()
                     if ($buildSnapshot -and $buildSnapshot.stages) {
@@ -354,7 +373,7 @@ try {
 - Built local SHA: $builtSha
 - Build finished: $now
 - Total duration: $totalDuration
-- Exit code: $($process.ExitCode)
+- Exit code: $($childExitCode)
 - Machine: $env:COMPUTERNAME
 - Package requested: $([bool]$Package)
 - Dependency install: $(if ($installNeeded) { "performed" } else { "skipped; dependency manifests unchanged" })
@@ -372,9 +391,9 @@ $stageTable
                     $finalStatus = [ordered]@{
                         branch = $Branch
                         commitSha = $builtSha
-                        stage = if ($process.ExitCode -eq 0) { "Completed" } else { "Failed" }
-                        status = if ($process.ExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
-                        detail = "Build process exited with code $($process.ExitCode)"
+                        stage = if ($childExitCode -eq 0) { "Completed" } else { "Failed" }
+                        status = if ($childExitCode -eq 0) { "SUCCESS" } else { "FAILED" }
+                        detail = "Build process exited with code $($childExitCode)"
                         updatedAt = $now
                         logPath = $runLog
                         errorLogPath = $errorLog
@@ -382,18 +401,18 @@ $stageTable
                         reportPath = $reportPath
                     }
                     $finalStatus | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $statusPath -Encoding UTF8
-                    $state.lastAttemptedSha = if ($process.ExitCode -eq 0) { $builtSha } else { $remoteSha }
-                    if ($process.ExitCode -eq 0) { $state.lastSuccessfulSha = $builtSha }
+                    $state.lastAttemptedSha = if ($childExitCode -eq 0) { $builtSha } else { $remoteSha }
+                    if ($childExitCode -eq 0) { $state.lastSuccessfulSha = $builtSha }
                     $state.lastRunAt = $now
-                    $state.lastExitCode = $process.ExitCode
-                    $reportSha = if ($process.ExitCode -eq 0) { $builtSha } else { $remoteSha }
+                    $state.lastExitCode = $childExitCode
+                    $reportSha = if ($childExitCode -eq 0) { $builtSha } else { $remoteSha }
                     $state.pendingReport = @{ sha = $reportSha; reportPath = $reportPath; logPath = $runLog; errorLogPath = $errorLog }
                     Save-State $state
                     try {
                         Publish-Report -Sha $reportSha -ReportPath $reportPath -LogPath $runLog -ErrorLogPath $errorLog
                         $state.pendingReport = $null
                         Save-State $state
-                        $color = if ($process.ExitCode -eq 0) { [ConsoleColor]::Green } else { [ConsoleColor]::Red }
+                        $color = if ($childExitCode -eq 0) { [ConsoleColor]::Green } else { [ConsoleColor]::Red }
                         Write-Status "Build $status. Report verified on GitHub: $ReportsBranch/reports/$reportSha/." $color
                     } catch {
                         Write-Status "Build $status, report publication will be retried: $($_.Exception.Message)" Red
