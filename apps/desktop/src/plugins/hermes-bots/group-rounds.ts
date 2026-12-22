@@ -397,8 +397,7 @@ function stopWordPlacement(value: string): 'adjacent' | 'distant' | null {
 
 /** What `parseGroupChatMentions` reports for one room message. */
 interface GroupMentionParse {
-  everyone?: boolean
-  mentioned?: Iterable<string>
+  everyone?: boolean  mentioned?: Iterable<string>
 }
 
 /** #93129: next holds map after one user message. Holds are keyed by
@@ -797,8 +796,7 @@ async function runAutonomousTeamLoop(
         updateGroupChat(context.group, room => {
           if (room.autonomousTeam) { room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined } }
           return room
-        })
-        return 'cancelled'
+        })        return 'cancelled'
       }
       const stranded = ($groupChats.get()[context.group] || {}).stranded || {}
       const pendingRoles = autonomousTeamStrandedMembers(team, stranded)
@@ -904,8 +902,8 @@ async function runAutonomousTeamLoop(
 
     const testerReport = lastMemberReply(tester, 'tester')
     const reviewerReport = lastMemberReply(reviewer, 'reviewer')
-    const testsPassed = /\[TEAM:\s*TESTS_PASS\]\s*$/i.test(testerReport.trim())
-    const approved = /\[TEAM:\s*APPROVED\]\s*$/i.test(reviewerReport.trim())
+    const testsPassed = /^\[TEAM:\s*TESTS_PASS\](?:\s|$)/i.test(testerReport.trim())
+    const approved = /^\[TEAM:\s*APPROVED\](?:\s|$)/i.test(reviewerReport.trim())
 
     if (testsPassed && approved) {
       updateGroupChat(context.group, room => {
@@ -1197,7 +1195,6 @@ export function resumeAutonomousTeam(group: string, members: GroupMember[]): boo
 function handleAutonomousTeamCommand(group: string, members: GroupMember[], text: string): boolean {
   const command = String(text || '').trim()
   if (!/^!team(?:\s|$)/i.test(command)) { return false }
-
   const action = command.slice('!team'.length).trim()
   if (/^(off|stop)$/i.test(action)) {
     // Reuse the normal stop path so the in-flight model request is interrupted,
