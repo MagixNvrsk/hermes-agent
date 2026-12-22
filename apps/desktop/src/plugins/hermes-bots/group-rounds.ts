@@ -397,7 +397,8 @@ function stopWordPlacement(value: string): 'adjacent' | 'distant' | null {
 
 /** What `parseGroupChatMentions` reports for one room message. */
 interface GroupMentionParse {
-  everyone?: boolean  mentioned?: Iterable<string>
+  everyone?: boolean
+  mentioned?: Iterable<string>
 }
 
 /** #93129: next holds map after one user message. Holds are keyed by
@@ -796,7 +797,8 @@ async function runAutonomousTeamLoop(
         updateGroupChat(context.group, room => {
           if (room.autonomousTeam) { room.autonomousTeam = { ...room.autonomousTeam, activeRole: undefined } }
           return room
-        })        return 'cancelled'
+        })
+        return 'cancelled'
       }
       const stranded = ($groupChats.get()[context.group] || {}).stranded || {}
       const pendingRoles = autonomousTeamStrandedMembers(team, stranded)
