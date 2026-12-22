@@ -1,0 +1,24 @@
+﻿[2026-12-22 08:44:06] Watcher starting local-build.ps1 for 36a1d11ac53c9af7cebaf8332f3fd74af70b011d
+[2026-12-22 08:44:07] [RUNNING] Git synchronization - Checking feature/autonomous-team-mode and fetching GitHub changes
+[2026-12-22 08:44:07] > git fetch --prune origin
+[2026-12-22 08:44:08] Already on 'feature/autonomous-team-mode'; skipping git switch.
+[2026-12-22 08:44:08] GitHub has 1 new commit(s); fast-forwarding local branch.
+[2026-12-22 08:44:08] > git merge --ff-only origin/feature/autonomous-team-mode
+Updating 98d9ff58f8..36a1d11ac5
+Fast-forward
+ apps/desktop/src/plugins/hermes-bots/group-rounds.ts | 13 +++++--------
+ 1 file changed, 5 insertions(+), 8 deletions(-)
+[2026-12-22 08:44:08] [RUNNING] Environment setup - Activating the repository-pinned Hermes toolchain
+[2026-12-22 08:44:13] Toolchain verified: Node v26.15.1; pnpm 12.15.0; commit 36a1d11ac53c9af7cebaf8332f3fd74af70b011d.
+[2026-12-22 08:44:13] [RUNNING] Dependency installation - pnpm install --frozen-lockfile
+[2026-12-22 08:44:13] > pnpm install --frozen-lockfile
+Scope: all 8 workspace projects
+. preinstall$ node -e "const ua=(process.env.npm_config_user_agent||'').split(' ')[0];let pin,why;try{pin=require('./pm/lock.json').packages.pnpm.version}catch(e){why=e.code||e.message}if(typeof pin==='string'&&ua==='pnpm/'+pin)process.exit(0);console.error(typeof pin==='string'?'This repository installs with pnpm '+pin+' (pm/lock.json), found '+(ua||'no user agent')+': source ./activate (PowerShell: . ./activate.ps1) provides it, then run pnpm install --frozen-lockfile':'pm/lock.json pins no pnpm'+(why?' ('+why+')':'')+': restore it from git');process.exit(1)"
+. preinstall: Done
+✓ Lockfile passes supply-chain policies (verified 1d ago)
+Lockfile is up to date, resolution step is skipped
+Done in 302ms using pnpm v12.15.0
+[2026-12-22 08:44:13] [RUNNING] Desktop typecheck and lint - Canonical Desktop check: check:lint
+[2026-12-22 08:44:13] > pnpm --dir apps/desktop run check:lint
+[2026-12-22 08:44:25] [FAILED] Desktop typecheck and lint - Command failed with exit code 1: pnpm --dir apps/desktop run check:lint
+[2026-12-22 08:44:25 +03:00] Child PowerShell exited with code 0, but its final build status was not a completed SUCCESS (status='FAILED', stage='Desktop typecheck and lint').
