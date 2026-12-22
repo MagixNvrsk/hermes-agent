@@ -71,6 +71,34 @@ describe('the durable room record reaches plugin storage', () => {
     expect(stored(room).Held).toEqual(HELD_GROUP_ROOM)
   })
 
+  it('persists autonomous team roles and progress in the local durable room record', async () => {
+    const room = await loadRoom()
+    const autonomousTeam = {
+      enabled: true,
+      developer: 'alpha',
+      tester: 'beta',
+      reviewer: 'gamma',
+      iteration: 4,
+      status: 'running' as const,
+      activeRole: 'tester' as const,
+      lastThread: 'thread-1',
+      handoffs: [{
+        role: 'developer' as const,
+        member: 'alpha',
+        iteration: 4,
+        startedAt: 100,
+        finishedAt: 150,
+        status: 'completed' as const
+      }]
+    }
+
+    room.chat.updateGroupChat('Team', state => ({ ...state, autonomousTeam }), { sync: false })
+
+    expect(stored(room).Team.autonomousTeam).toEqual(autonomousTeam)
+    await room.chat.persistGroupChatRooms()
+    expect(stored(room).Team.autonomousTeam).toEqual(autonomousTeam)
+  })
+
   it('through the rewrite after a gateway sync pull', async () => {
     const room = await loadRoom()
     seed(room)

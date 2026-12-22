@@ -216,7 +216,36 @@ export interface GroupHold {
   noted?: boolean
 }
 
+export interface GroupAutonomousTeamHandoff {
+  role: 'developer' | 'tester' | 'reviewer'
+  member: string
+  iteration: number
+  startedAt: number
+  /** Last transcript entry before this handoff; avoids millisecond timestamp collisions. */
+  startedAfterMessageId?: string
+  finishedAt?: number
+  status: 'working' | 'completed' | 'failed' | 'cancelled'
+}
+
+export interface GroupAutonomousTeam {
+  /** Durable role assignments use groupMemberKey(), not display names. */
+  developer: string
+  tester: string
+  reviewer: string
+  enabled: boolean
+  /** Runtime progress is persisted so a room can report/recover its last state. */
+  iteration: number
+  status: 'idle' | 'running' | 'completed' | 'failed'
+  /** Role currently receiving the team's turn; cleared at terminal states. */
+  activeRole?: 'developer' | 'tester' | 'reviewer'
+  /** Bounded durable handoff history, newest entries appended last. */
+  handoffs?: GroupAutonomousTeamHandoff[]
+  lastThread?: string
+}
+
 export interface GroupChat {
+  /** Optional autonomous Developer → Tester → Reviewer loop. */
+  autonomousTeam?: GroupAutonomousTeam
   /** Whether user text may create sticky member holds. Defaults to true for
    *  rooms written by older builds; the room settings switch can disable it. */
   holdDetection?: boolean

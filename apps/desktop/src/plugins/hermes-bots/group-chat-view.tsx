@@ -75,6 +75,7 @@ import {
 } from './group-activity'
 import type { GroupActivityEntry } from './group-activity'
 import { filesToGroupAttachments, pickGroupAttachments } from './group-attachments'
+import { GroupAutonomousTeamStatus } from './group-autonomous-team-status'
 import {
   $groupChats,
   $groupChatWorkspace,
@@ -121,7 +122,7 @@ import {
 } from './group-panes'
 import type { GroupComposerDraft, GroupDraftSetter } from './group-panes'
 import { ROOM_AVATAR_SIZE, ROOM_COMPOSER_AREAS, ROOM_COMPOSER_INPUT_CLASS, RoomComposer, RoomHeader, RoomMessage } from './group-room-ui'
-import { groupReplyMentionTag, sendToGroupChat, stopGroupThread } from './group-rounds'
+import { groupReplyMentionTag, resumeAutonomousTeam, sendToGroupChat, stopGroupThread } from './group-rounds'
 import { clearGroupClarify, renameGroupClarify } from './group-turns'
 import { botsText, useBots } from './i18n'
 import { displayName, slugifyProfileName } from './labels'
@@ -824,6 +825,10 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
 
   const room: GroupChatRoom = useValue($groupChats)[group] || { log: [], running: false }
 
+  useEffect(() => {
+    if (visible) { resumeAutonomousTeam(group, members) }
+  }, [group, members, room.autonomousTeam?.status, room.running, visible])
+
   const composerKey = groupComposerDraftKey(group, room)
   const composerKeyRef = useRef(composerKey)
   const [composerDraft, setComposerDraft] = useState(() => groupComposerDraftSnapshot(composerKey))
@@ -1209,7 +1214,39 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
     })
   }
 
+  const autonomousTeam = room.autonomousTeam
+  const autonomousTeamMembers = memberDescriptors()
+  const autonomousTeamCandidates = autonomousTeamMembers.map(member => ({
+    key: groupMemberKey(member),
+    label: displayName(member, botRosterMeta(member, allMeta))
+  }))
+  const configureAutonomousTeam = (developer: string, tester: string, reviewer: string) => {
+    const roster = memberDescriptors()
+    const roles = [developer, tester, reviewer].map(key =>
+      roster.find(member => groupMemberKey(member) === key)
+    )
+    if (roles.some(member => !member) || new Set([developer, tester, reviewer]).size !== 3) {
+      host.notify({ kind: 'error', message: 'Choose three different active agents for the team roles.' })
+      return
+    }
+    const mentions = roles.map(member => `@${botHandle(member!.name, member!) || member!.name}`)
+    sendToGroupChat(group, roster, `!team ${mentions.join(' ')}`)
+  }
+  const disableAutonomousTeam = () => {
+    sendToGroupChat(group, memberDescriptors(), '!team off')
+  }
+
   const activityPanel = (
+    <>
+      {!group.startsWith('canonical:') ? (
+        <GroupAutonomousTeamStatus
+          candidates={autonomousTeamCandidates}
+          locked={room.running || autonomousTeam?.status === 'running'}
+          onConfigure={configureAutonomousTeam}
+          onDisable={disableAutonomousTeam}
+          team={autonomousTeam}
+        />
+      ) : null}
     <div className="border-b border-(--ui-stroke-tertiary) px-4" data-room-activity-panel="">
       <div className="mx-auto flex w-full max-w-[var(--portal-conversation-column,48rem)] items-center gap-1" data-room-activity-inner="">
         <RowButton
@@ -1274,6 +1311,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
         </div>
       ) : null}
     </div>
+    </>
   )
 
   const submit = () => {

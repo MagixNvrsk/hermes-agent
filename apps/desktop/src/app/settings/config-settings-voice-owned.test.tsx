@@ -74,7 +74,7 @@ beforeAll(async () => {
   ] as const) {
     Object.defineProperty(Element.prototype, name, { configurable: true, value })
   }
-}, 60_000)
+}, 180_000)
 
 const ROWS = { 'Local Whisper': 'local', Groq: 'groq', OpenAI: 'openai', 'Mistral Voxtral': 'mistral' } as const
 type RowName = keyof typeof ROWS

@@ -26,6 +26,7 @@ import { vi } from 'vitest'
 import type { DurableGroupChat } from './types'
 
 export const HELD_GROUP_ROOM: DurableGroupChat = {
+  autonomousTeam: undefined,
   log: [{ id: 'm1', thread: 't1', at: 1, from: { kind: 'user', name: 'You' }, text: '@alpha stop' }],
   holdDetection: false,
   heldMessages: { alpha: ['m1'] },

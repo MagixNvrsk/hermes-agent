@@ -44,6 +44,8 @@ export function createUiTestProjects(
     test: {
       name: 'ui',
       environment: 'jsdom',
+      // Keep the shared module cache for speed; the UI suite is sharded into
+      // fresh Vitest processes so each worker gets a bounded number of files.
       isolate: false,
       sequence: { shuffle: true },
       // Keep padding and wrapping regressions observable instead of mocking the stylesheets away.
@@ -107,7 +109,12 @@ const electronNative: TestProjectConfiguration = {
 
 export default defineConfig(async () => ({
   test: {
-    maxWorkers: await workerSlotLimit(),
+    // On Windows the cross-checkout slot helper cannot use flock and deliberately
+    // falls back to Vitest's machine-wide default. That can start one 4 GB Node
+    // heap per logical CPU; the full desktop suite then kills workers with
+    // heap OOM and cascades into unrelated test failures/timeouts. Keep the
+    // Windows pool bounded while preserving the shared slot pool elsewhere.
+    maxWorkers: process.platform === 'win32' ? 2 : await workerSlotLimit(),
     globalSetup: ['./vitest.run-tmp.ts'],
     projects: [reactUi, uiNode, electronNative]
   }

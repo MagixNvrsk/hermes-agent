@@ -1000,10 +1000,14 @@ describe('loader hardening: hangs, leaks, duplicate ids, stale incarnations', ()
     const restore = withBlobReroute()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     counters.__afterHangRegister = 0
+    let releaseHangingImport: (() => void) | undefined
 
     try {
       rootWith({
-        'aaa-hang': () => 'await new Promise(() => {})\nexport default { id: "hang", register() {} }',
+        // Release the timed-out import after the scan has handled its deadline.
+        // Otherwise Vitest's dynamicImportSettled cleanup waits forever for it.
+        'aaa-hang': () =>
+          'await new Promise(resolve => { globalThis.__releaseRuntimeLoaderHang = resolve })\nexport default { id: "hang", register() {} }',
         'bbb-ok': () => 'export default { id: "after-hang", register() { globalThis.__afterHangRegister++ } }'
       })
 
@@ -1012,11 +1016,15 @@ describe('loader hardening: hangs, leaks, duplicate ids, stale incarnations', ()
       await vi.advanceTimersByTimeAsync(10_000)
       await scan
 
+      releaseHangingImport = (globalThis as typeof globalThis & { __releaseRuntimeLoaderHang?: () => void })
+        .__releaseRuntimeLoaderHang
       expect($pluginRecords.get()['aaa-hang']).toMatchObject({ status: 'error', file: `${root}/aaa-hang/plugin.js` })
       expect($pluginRecords.get()['aaa-hang']?.error).toMatch(/import timed out/)
       expect(counters.__afterHangRegister).toBe(1)
       expect($pluginRecords.get()['after-hang']).toMatchObject({ status: 'loaded' })
     } finally {
+      releaseHangingImport?.()
+      delete (globalThis as typeof globalThis & { __releaseRuntimeLoaderHang?: () => void }).__releaseRuntimeLoaderHang
       unloadRuntimePlugin('after-hang')
       delete counters.__afterHangRegister
       restore()

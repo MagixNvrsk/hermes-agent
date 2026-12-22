@@ -1648,3 +1648,492 @@ describe('stopGroupThread (#91868/#94569)', () => {
     expect(reply).toBe('finished anyway')
   })
 })
+
+describe('Autonomous Team Mode', () => {
+  it('identifies unfinished role turns so recovery never submits into a busy session', async () => {
+    const { rounds } = await loadRoom()
+    const team = {
+      enabled: true,
+      developer: 'builder',
+      tester: 'ops',
+      reviewer: 'research',
+      iteration: 2,
+      status: 'running' as const
+    }
+
+    expect(rounds.autonomousTeamStrandedMembers(team, { builder: { before: 4 }, unrelated: 1 })).toEqual(['builder'])
+    expect(rounds.autonomousTeamStrandedMembers(team, {})).toEqual([])
+  })
+
+  it('configures Developer → Tester → Reviewer from one ordered !team command', async () => {
+    const room = await loadRoom({
+      turn: ({ profile, prompt }) => {
+        if (profile === 'builder') { return 'Implemented the requested change.' }
+        if (profile === 'ops') { return '[TEAM: TESTS_PASS] All relevant tests passed.' }
+        if (profile === 'research') { return '[TEAM: APPROVED] No blocking findings.' }
+        return `Unexpected role: ${profile}. Prompt: ${prompt}`
+      }
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Autonomous', members, '!team @builder @ops @research')
+    const configured = room.chat.$groupChats.get().Autonomous.autonomousTeam
+    expect(configured).toMatchObject({
+      enabled: true,
+      developer: 'builder',
+      tester: 'ops',
+      reviewer: 'research',
+      status: 'idle'
+    })
+    expect(log(room, 'Autonomous')).toHaveLength(0)
+
+    room.rounds.sendToGroupChat('Autonomous', members, 'Implement the feature and verify it.')
+    await settle(room, 'Autonomous')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(['builder', 'ops', 'research'])
+    expect(room.gateway.calls[0].prompt).toContain('ROLE: DEVELOPER')
+    expect(room.gateway.calls[1].prompt).toContain('ROLE: TESTER')
+    expect(room.gateway.calls[1].prompt).toContain('Implemented the requested change.')
+    expect(room.gateway.calls[2].prompt).toContain('ROLE: REVIEWER')
+    expect(room.gateway.calls[2].prompt).toContain('[TEAM: TESTS_PASS]')
+    expect(room.chat.$groupChats.get().Autonomous.autonomousTeam).toMatchObject({
+      enabled: true,
+      iteration: 1,
+      status: 'completed',
+      activeRole: undefined,
+      handoffs: [
+        { role: 'developer', member: 'builder', iteration: 1, status: 'completed' },
+        { role: 'tester', member: 'ops', iteration: 1, status: 'completed' },
+        { role: 'reviewer', member: 'research', iteration: 1, status: 'completed' }
+      ]
+    })
+  })
+
+  it('returns Reviewer changes to Developer and loops until explicit approval', async () => {
+    let reviewCount = 0
+    const room = await loadRoom({
+      turn: ({ profile }) => {
+        if (profile === 'builder') { return 'Implementation pass.' }
+        if (profile === 'ops') { return '[TEAM: TESTS_PASS] Tests passed.' }
+        if (profile === 'research') {
+          reviewCount += 1
+          return reviewCount < 5
+            ? '[TEAM: CHANGES_REQUESTED] Fix the edge case before approval.'
+            : '[TEAM: APPROVED] The fix is correct.'
+        }
+        return '(pass)'
+      }
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Review loop', members, '!team @builder @ops @research')
+    room.rounds.sendToGroupChat('Review loop', members, 'Implement and review.')
+    await settle(room, 'Review loop')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(
+      Array.from({ length: 5 }, () => ['builder', 'ops', 'research']).flat()
+    )
+    expect(room.gateway.calls[3].prompt).toContain('Fix the edge case before approval.')
+    expect(room.chat.$groupChats.get()['Review loop'].autonomousTeam).toMatchObject({
+      iteration: 5,
+      status: 'completed'
+    })
+  })
+
+  it('does not reuse a previous iteration Tester PASS marker, even across timestamp collisions', async () => {
+    let testerRuns = 0
+    let reviewerRuns = 0
+    let bumpPriorTesterTimestamp: (() => void) | undefined
+    const room = await loadRoom({
+      turn: ({ profile }) => {
+        if (profile === 'builder') { return 'Implementation update.' }
+        if (profile === 'ops') {
+          testerRuns += 1
+          if (testerRuns === 2) {
+            // Simulate a previous transcript row whose clock value is ahead
+            // of Date.now(); timestamp-only boundaries would reuse its PASS.
+            bumpPriorTesterTimestamp?.()
+            return 'The test environment was unavailable; no passing result.'
+          }
+          return '[TEAM: TESTS_PASS] Tests passed.'
+        }
+        if (profile === 'research') {
+          reviewerRuns += 1
+          return reviewerRuns === 1
+            ? '[TEAM: CHANGES_REQUESTED] Please verify the regression case.'
+            : '[TEAM: APPROVED] Review complete.'
+        }
+        return '(pass)'
+      }
+    })
+    bumpPriorTesterTimestamp = () => {
+      room.chat.updateGroupChat('Fresh markers', state => ({
+        ...state,
+        log: state.log.map(entry =>
+          entry.from.kind === 'member' && entry.from.name === 'ops' && entry.text.includes('[TEAM: TESTS_PASS]')
+            ? { ...entry, at: Number.MAX_SAFE_INTEGER }
+            : entry
+        )
+      }), { sync: false })
+    }
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Fresh markers', members, '!team @builder @ops @research')
+    room.rounds.sendToGroupChat('Fresh markers', members, 'Implement and verify this change.')
+    await settle(room, 'Fresh markers')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual([
+      'builder', 'ops', 'research',
+      'builder', 'ops', 'research',
+      'builder', 'ops', 'research'
+    ])
+    expect(room.chat.$groupChats.get()['Fresh markers'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 3
+    })
+  })
+
+  it('restarts a persisted running team when the room is reopened', async () => {
+    const room = await loadRoom({
+      turn: ({ profile }) => {
+        if (profile === 'builder') { return 'Resumed implementation.' }
+        if (profile === 'ops') { return '[TEAM: TESTS_PASS] Tests passed.' }
+        if (profile === 'research') { return '[TEAM: APPROVED] Approved.' }
+        return '(pass)'
+      }
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+    const thread = 'persisted-team-thread'
+    room.chat.appendGroupChatEntry('Resume team', { kind: 'user', name: 'You' }, 'Continue the existing task.', thread)
+    room.chat.updateGroupChat('Resume team', state => ({
+      ...state,
+      members,
+      autonomousTeam: {
+        enabled: true,
+        developer: 'builder',
+        tester: 'ops',
+        reviewer: 'research',
+        iteration: 2,
+        status: 'running',
+        lastThread: thread
+      }
+    }), { sync: false })
+
+    expect(room.rounds.resumeAutonomousTeam('Resume team', members)).toBe(true)
+    await settle(room, 'Resume team')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(['builder', 'ops', 'research'])
+    expect(room.chat.$groupChats.get()['Resume team'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 3
+    })
+  })
+
+  it('continues after a completed handoff when the active role was not advanced before restart', async () => {
+    const room = await loadRoom({
+      turn: ({ profile }) => profile === 'ops'
+        ? '[TEAM: TESTS_PASS] Tests passed.'
+        : profile === 'research'
+          ? '[TEAM: APPROVED] Approved.'
+          : 'Unexpected repeated stage.'
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+    const thread = 'resume-after-developer'
+    room.chat.appendGroupChatEntry('Resume completed stage', { kind: 'user', name: 'You' }, 'Implement and verify.', thread)
+    room.chat.updateGroupChat('Resume completed stage', state => ({
+      ...state,
+      members,
+      autonomousTeam: {
+        enabled: true,
+        developer: 'builder',
+        tester: 'ops',
+        reviewer: 'research',
+        iteration: 2,
+        status: 'running',
+        activeRole: 'developer',
+        lastThread: thread,
+        handoffs: [
+          { role: 'developer', member: 'builder', iteration: 2, startedAt: Date.now() - 1000, finishedAt: Date.now() - 500, status: 'completed' }
+        ]
+      }
+    }), { sync: false })
+
+    expect(room.rounds.resumeAutonomousTeam('Resume completed stage', members)).toBe(true)
+    await settle(room, 'Resume completed stage')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(['ops', 'research'])
+    expect(room.chat.$groupChats.get()['Resume completed stage'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 2
+    })
+  })
+
+  it('recovers a harvested reply from a persisted working handoff', async () => {
+    const room = await loadRoom({
+      turn: ({ profile }) => profile === 'research'
+        ? '[TEAM: APPROVED] Approved.'
+        : 'Unexpected duplicate stage.'
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+    const thread = 'resume-after-tester'
+    room.chat.appendGroupChatEntry('Resume stage', { kind: 'user', name: 'You' }, 'Implement and verify.', thread)
+    const developerReply = room.chat.appendGroupChatEntry(
+      'Resume stage',
+      { kind: 'member', name: 'builder' },
+      'Implementation complete.',
+      thread
+    )
+    room.chat.appendGroupChatEntry('Resume stage', { kind: 'member', name: 'ops' }, '[TEAM: TESTS_PASS] Tests passed.', thread)
+    const startedAt = Date.now() - 1000
+    room.chat.updateGroupChat('Resume stage', state => ({
+      ...state,
+      members,
+      autonomousTeam: {
+        enabled: true,
+        developer: 'builder',
+        tester: 'ops',
+        reviewer: 'research',
+        iteration: 2,
+        status: 'running',
+        activeRole: 'tester',
+        lastThread: thread,
+        handoffs: [
+          { role: 'developer', member: 'builder', iteration: 2, startedAt: startedAt - 100, finishedAt: startedAt - 50, status: 'completed' },
+          {
+            role: 'tester',
+            member: 'ops',
+            iteration: 2,
+            startedAt,
+            startedAfterMessageId: developerReply.id,
+            status: 'working'
+          }
+        ]
+      }
+    }), { sync: false })
+
+    expect(room.rounds.resumeAutonomousTeam('Resume stage', members)).toBe(true)
+    await settle(room, 'Resume stage')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(['research'])
+    expect(room.chat.$groupChats.get()['Resume stage'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 2
+    })
+  })
+
+  it('recovers a harvested Reviewer reply without submitting the review twice', async () => {
+    const room = await loadRoom({
+      turn: () => 'Unexpected duplicate stage.'
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+    const thread = 'resume-after-reviewer'
+    room.chat.appendGroupChatEntry('Resume reviewer', { kind: 'user', name: 'You' }, 'Implement and verify.', thread)
+    room.chat.appendGroupChatEntry('Resume reviewer', { kind: 'member', name: 'builder' }, 'Implementation complete.', thread)
+    room.chat.appendGroupChatEntry('Resume reviewer', { kind: 'member', name: 'ops' }, '[TEAM: TESTS_PASS] Tests passed.', thread)
+    room.chat.appendGroupChatEntry('Resume reviewer', { kind: 'member', name: 'research' }, '[TEAM: APPROVED] Reviewed and approved.', thread)
+    const startedAt = Date.now() - 1000
+    room.chat.updateGroupChat('Resume reviewer', state => ({
+      ...state,
+      members,
+      autonomousTeam: {
+        enabled: true,
+        developer: 'builder',
+        tester: 'ops',
+        reviewer: 'research',
+        iteration: 3,
+        status: 'running',
+        activeRole: 'reviewer',
+        lastThread: thread,
+        handoffs: [
+          { role: 'developer', member: 'builder', iteration: 3, startedAt: startedAt - 300, finishedAt: startedAt - 250, status: 'completed' },
+          { role: 'tester', member: 'ops', iteration: 3, startedAt: startedAt - 200, finishedAt: startedAt - 150, status: 'completed' },
+          { role: 'reviewer', member: 'research', iteration: 3, startedAt, status: 'working' }
+        ]
+      }
+    }), { sync: false })
+
+    expect(room.rounds.resumeAutonomousTeam('Resume reviewer', members)).toBe(true)
+    await settle(room, 'Resume reviewer')
+
+    expect(room.gateway.calls).toHaveLength(0)
+    expect(room.chat.$groupChats.get()['Resume reviewer'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 3,
+      activeRole: undefined,
+      handoffs: [
+        { role: 'developer', iteration: 3, status: 'completed' },
+        { role: 'tester', iteration: 3, status: 'completed' },
+        { role: 'reviewer', iteration: 3, status: 'completed' }
+      ]
+    })
+  })
+
+  it('does not complete when Tester fails even if Reviewer incorrectly approves', async () => {
+    let developerRuns = 0
+    let reviewerRuns = 0
+    const room = await loadRoom({
+      turn: ({ profile }) => {
+        if (profile === 'builder') {
+          developerRuns += 1
+          return developerRuns === 1 ? 'Initial implementation.' : 'Fixed the failing tests.'
+        }
+        if (profile === 'ops') {
+          return developerRuns === 1
+            ? '[TEAM: TESTS_FAIL] Regression test failed; fix the parser edge case.'
+            : '[TEAM: TESTS_PASS] Regression test now passes.'
+        }
+        if (profile === 'research') {
+          reviewerRuns += 1
+          return reviewerRuns === 1
+            ? '[TEAM: APPROVED] Incorrect approval must not complete the run.'
+            : '[TEAM: APPROVED] Verified after tests passed.'
+        }
+        return '(pass)'
+      }
+    })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Failed tests', members, '!team @builder @ops @research')
+    room.rounds.sendToGroupChat('Failed tests', members, 'Implement and verify this change.')
+    await settle(room, 'Failed tests')
+
+    expect(room.gateway.calls.map(call => call.profile)).toEqual([
+      'builder', 'ops', 'research',
+      'builder', 'ops', 'research'
+    ])
+    expect(room.gateway.calls[3].prompt).toContain('Regression test failed; fix the parser edge case.')
+    expect(room.chat.$groupChats.get()['Failed tests'].autonomousTeam).toMatchObject({
+      status: 'completed',
+      iteration: 2,
+      handoffs: [
+        { role: 'developer', iteration: 1, status: 'completed' },
+        { role: 'tester', iteration: 1, status: 'completed' },
+        { role: 'reviewer', iteration: 1, status: 'completed' },
+        { role: 'developer', iteration: 2, status: 'completed' },
+        { role: 'tester', iteration: 2, status: 'completed' },
+        { role: 'reviewer', iteration: 2, status: 'completed' }
+      ]
+    })
+  })
+
+  it('manual Stop disables an active autonomous configuration', async () => {
+    const room = await loadRoom()
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Manual stop', members, '!team @builder @ops @research')
+    room.chat.updateGroupChat('Manual stop', state => ({
+      ...state,
+      autonomousTeam: { ...state.autonomousTeam!, status: 'running' }
+    }), { sync: false })
+
+    await room.rounds.stopGroupThread('Manual stop', null, members)
+
+    expect(room.chat.$groupChats.get()['Manual stop'].autonomousTeam).toMatchObject({
+      enabled: false,
+      status: 'idle'
+    })
+  })
+
+  it('stops an in-flight Developer turn without advancing to Tester or Reviewer', async () => {
+    let finish!: (reply: string) => void
+    const pendingReply = new Promise<string>(resolve => {
+      finish = resolve
+    })
+    const room = await loadRoom({ turn: () => pendingReply })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Stop in flight', members, '!team @builder @ops @research')
+    room.rounds.sendToGroupChat('Stop in flight', members, 'Implement this change.')
+    await drain(() => room.gateway.calls.length < 1)
+
+    await room.rounds.stopGroupThread('Stop in flight', null, members)
+    finish('Late Developer reply must be discarded.')
+    await drain(() => room.gateway.refcount() > 0)
+
+    const state = room.chat.$groupChats.get()['Stop in flight']
+    expect(room.gateway.calls.map(call => call.profile)).toEqual(['builder'])
+    expect(state.log.filter(entry => entry.from.kind === 'member')).toHaveLength(0)
+    expect(state.autonomousTeam).toMatchObject({
+      enabled: false,
+      status: 'idle',
+      activeRole: undefined
+    })
+  })
+
+  it('does not replace team assignments while a room run is active', async () => {
+    const room = await loadRoom()
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' },
+      { name: 'alternate', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Busy team', members, '!team @builder @ops @research')
+    room.chat.updateGroupChat('Busy team', state => ({ ...state, running: true }), { sync: false })
+
+    room.rounds.sendToGroupChat('Busy team', members, '!team @alternate @ops @research')
+
+    expect(room.chat.$groupChats.get()['Busy team'].autonomousTeam).toMatchObject({
+      developer: 'builder',
+      tester: 'ops',
+      reviewer: 'research',
+      status: 'idle'
+    })
+    expect(room.gateway.calls).toHaveLength(0)
+  })
+
+  it('disables the autonomous pipeline with !team off', async () => {
+    const room = await loadRoom({ turn: () => 'ok' })
+    const members: GroupMember[] = [
+      { name: 'research', title: '' },
+      { name: 'builder', title: '' },
+      { name: 'ops', title: '' }
+    ]
+
+    room.rounds.sendToGroupChat('Disable', members, '!team @builder @ops @research')
+    room.rounds.sendToGroupChat('Disable', members, '!team off')
+    expect(room.chat.$groupChats.get().Disable.autonomousTeam?.enabled).toBe(false)
+    expect(room.gateway.calls).toHaveLength(0)
+  })
+})

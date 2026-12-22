@@ -169,4 +169,4 @@ per variant and a name → variant table (`terminal_backends/`, its table still 
 | `acp_adapter/` | `apps/docs/content/en/developer-guide/acp-internals.md` | ACP server for editors |
 | `providers/` | `providers/README.md` | `ProviderProfile` registry and ABC |
 
-PR workflow: `CONTRIBUTING.md` (maintainers: the `hermes-agent-dev` skill, not shipped here).
+PR workflow: CONTRIBUTING.md. CI/build policy: ROADMAP.md (local Hermes builds; plugin-only hosted CI).

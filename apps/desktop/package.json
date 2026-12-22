@@ -65,7 +65,7 @@
     "lint:fix": "oxlint --fix src/ electron/ e2e/",
     "fmt": "oxfmt --write 'src/**/*.{ts,tsx}' 'electron/**/*.ts' 'vite.config.ts'",
     "fix": "pnpm run lint:fix && pnpm run fmt",
-    "test:ui": "vitest run --project ui --project ui-node",
+    "test:ui": "vitest run --project ui src/app/settings/config-settings-voice-owned.test.tsx --maxWorkers=1 && vitest run --project ui --exclude src/app/settings/config-settings-voice-owned.test.tsx --shard=1/8 && vitest run --project ui --exclude src/app/settings/config-settings-voice-owned.test.tsx --shard=2/8 && vitest run --project ui --exclude src/app/settings/config-settings-voice-owned.test.tsx --shard=3/8 && vitest run --project ui --exclude src/app/settings/config-settings-voice-owned.test.tsx --shard=4/8 && vitest run --project ui --exclude src/app/settings/config-settings-voice-owned.test.tsx --shard=5/8 && vitest run --project ui --exclude src/app/settings/config-settings-voice-owned.test.tsx --shard=6/8 && vitest run --project ui --exclude src/app/settings/config-settings-voice-owned.test.tsx --shard=7/8 && vitest run --project ui --exclude src/app/settings/config-settings-voice-owned.test.tsx --shard=8/8 --maxWorkers=1 && vitest run --project ui-node --shard=1/8 && vitest run --project ui-node --shard=2/8 && vitest run --project ui-node --shard=3/8 && vitest run --project ui-node --shard=4/8 && vitest run --project ui-node --shard=5/8 && vitest run --project ui-node --shard=6/8 && vitest run --project ui-node --shard=7/8 && vitest run --project ui-node --shard=8/8",
     "test:ui:node": "vitest run --project ui-node",
     "test:desktop:platforms": "vitest run --project electron",
     "test:find-in-page-native": "electron electron/find-in-page-native-fixture",
