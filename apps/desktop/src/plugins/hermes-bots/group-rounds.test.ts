@@ -1989,6 +1989,8 @@ describe('Autonomous Team Mode', () => {
       iteration: 3,
       activeRole: undefined,
       handoffs: [
+        { role: 'developer', iteration: 3, status: 'completed' },
+        { role: 'tester', iteration: 3, status: 'completed' },
         { role: 'reviewer', iteration: 3, status: 'completed' }
       ]
     })
@@ -2036,6 +2038,7 @@ describe('Autonomous Team Mode', () => {
       status: 'completed',
       iteration: 2,
       handoffs: [
+        { role: 'developer', iteration: 1, status: 'completed' },
         { role: 'tester', iteration: 1, status: 'completed' },
         { role: 'reviewer', iteration: 1, status: 'completed' },
         { role: 'developer', iteration: 2, status: 'completed' },
